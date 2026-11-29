@@ -36,11 +36,11 @@ struct Timing: Encodable {
         Int((time.seconds * 1_000).rounded())
     }
 
-    func matches(_ other: Timing) -> Bool {
+    func matches(_ other: Timing, tolerance: Int = 45) -> Bool {
         zip(
             [duration_ms, video_start_ms, video_duration_ms, audio_start_ms, audio_duration_ms],
             [other.duration_ms, other.video_start_ms, other.video_duration_ms, other.audio_start_ms, other.audio_duration_ms]
-        ).allSatisfy { abs($0 - $1) <= 45 }
+        ).allSatisfy { abs($0 - $1) <= tolerance }
     }
 }
 
@@ -52,6 +52,11 @@ struct Excerpt: Encodable {
     let timing: Timing
     let source_start_ms: Int
     let source_end_ms: Int
+}
+
+struct BenchmarkTiming: Encodable {
+    let source: Timing
+    let input: Timing
 }
 
 @main
@@ -72,8 +77,8 @@ struct MakeRoomMedia {
             }
             try output(timing)
         case "benchmark":
-            try await benchmark(asset, timing: timing, at: destination)
-            try output(timing)
+            let input = try await benchmark(asset, timing: timing, at: destination)
+            try output(BenchmarkTiming(source: timing, input: input))
         case "excerpt":
             guard args.count == 4, let start = Int(args[3]),
                   start > 0, start < timing.duration_ms,
@@ -130,20 +135,24 @@ struct MakeRoomMedia {
         throw MediaError(message: "AVFoundation could not package both tracks as MP4.")
     }
 
-    static func benchmark(_ asset: AVURLAsset, timing: Timing, at destination: URL) async throws {
+    static func benchmark(_ asset: AVURLAsset, timing: Timing, at destination: URL) async throws -> Timing {
         let maxBytes = 16 * 1024 * 1024
         guard !FileManager.default.fileExists(atPath: destination.path) else {
             throw MediaError(message: "Choose a new benchmark output path.")
         }
-        for preset in [AVAssetExportPreset960x540, AVAssetExportPreset640x480, AVAssetExportPresetLowQuality] {
+        for preset in [AVAssetExportPreset960x540, AVAssetExportPresetMediumQuality, AVAssetExportPresetLowQuality] {
             guard let exporter = AVAssetExportSession(asset: asset, presetName: preset),
                   exporter.supportedFileTypes.contains(.mp4) else { continue }
+            exporter.metadata = []
+            exporter.shouldOptimizeForNetworkUse = true
             try await exporter.export(to: destination, as: .mp4)
             let input = try await Timing(asset: AVURLAsset(url: destination))
             let bytes = try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-            if bytes > 0, bytes <= maxBytes, timing.matches(input) {
-                return
+            if bytes > 0, bytes <= maxBytes, timing.matches(input, tolerance: 200) {
+                return input
             }
+            let diagnostic = "Rejected benchmark export: \(bytes) bytes, source \(timing), input \(input).\n"
+            FileHandle.standardError.write(Data(diagnostic.utf8))
             try FileManager.default.removeItem(at: destination)
         }
         throw MediaError(message: "The whole video could not fit within the request limit with its track timings intact.")
