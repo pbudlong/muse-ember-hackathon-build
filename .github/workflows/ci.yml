@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scaffold:
+    name: Check repository scaffold
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check starter files
+        run: |
+          test -s README.md
+          test -s docs/submission-handoff.md
+          git diff --check "$(git hash-object -t tree /dev/null)" HEAD

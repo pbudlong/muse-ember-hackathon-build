@@ -1,0 +1,12 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.direnv/
+
+# Local working files and production media
+.DS_Store
+*.log
+/private/
+/recordings/raw/
+/media/masters/
