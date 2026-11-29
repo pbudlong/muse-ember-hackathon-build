@@ -10,14 +10,14 @@ from unicodedata import normalize
 
 from file_metadata import classify
 from file_metadata import is_local
-from ranking import add_file, ranked_files, ranked_folders
+from ranking import APPLE_EPOCH, add_file, file_date, ranked_files, ranked_folders
 
 
 REVIEW_THRESHOLD_BYTES = 1_000_000
 ATTACHMENT_QUERY = """
     SELECT a.filename, a.total_bytes, a.mime_type,
            CASE WHEN a.ck_server_change_token_blob IS NOT NULL THEN NULLIF(a.ck_record_id, '') END server_id,
-           j.attachment_id IS NOT NULL AS linked
+           j.attachment_id IS NOT NULL AS linked, {added_at} AS added_at
     FROM attachment a
     LEFT JOIN (SELECT DISTINCT attachment_id FROM message_attachment_join) j ON j.attachment_id = a.ROWID
     ORDER BY a.ROWID
@@ -156,7 +156,9 @@ def scan_messages_storage(root):
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA query_only=ON')
         db.execute('BEGIN')
-        records = db.execute(ATTACHMENT_QUERY).fetchall()
+        columns = {column[1].lower() for column in db.execute('PRAGMA table_info(attachment)')}
+        added_at = 'a.created_date' if 'created_date' in columns else 'NULL'
+        records = db.execute(ATTACHMENT_QUERY.format(added_at=added_at)).fetchall()
         message_count = db.execute('SELECT COUNT(*) FROM message').fetchone()[0]
 
     index = Counter(dict.fromkeys(INDEX_FIELDS, 0))
@@ -175,14 +177,16 @@ def scan_messages_storage(root):
         index['records_without_known_size'] += not size
         server_id = record['server_id']
         if server_id:
-            candidate = (size, present, bool(record['linked']), catalog_kind(path, record['mime_type']), record['filename'])
+            date = file_date(record['added_at'], 'added', APPLE_EPOCH)
+            candidate = (size, present, bool(record['linked']), catalog_kind(path, record['mime_type']),
+                         record['filename'], date)
             previous = server_records.get(server_id)
             if previous is None or (present, bool(size), size) > (previous[1], bool(previous[0]), previous[0]):
                 server_records[server_id] = candidate
 
     nonlocal_review = []
     cloud_videos, cloud_files = [], []
-    for server_id, (size, present, linked, kind, filename) in server_records.items():
+    for server_id, (size, present, linked, kind, filename, date) in server_records.items():
         index['server_referenced_records'] += 1
         index['server_referenced_logical_bytes'] += size
         index['server_records_without_known_size'] += not size
@@ -190,7 +194,8 @@ def scan_messages_storage(root):
             cloud_videos.append(size)
         if filename:
             add_file(cloud_files, size, size, filename, 'Messages', 'Attachments', f'Messages:{server_id}',
-                     kind_hint=kind, residency='local_copy_found' if present else 'local_copy_unidentified')
+                     kind_hint=kind, residency='local_copy_found' if present else 'local_copy_unidentified',
+                     date=date)
         if not linked:
             index['server_unlinked_records'] += 1
             index['server_unlinked_logical_bytes'] += size

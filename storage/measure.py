@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 
 from audit_icloud_drive import audit_icloud_drive
 from file_metadata import is_local
-from ranking import REVIEW_BYTES, add_file, ranked_files, ranked_folders
+from ranking import APPLE_EPOCH, REVIEW_BYTES, add_file, file_date, ranked_files, ranked_folders
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots
 from read_messages_storage import scan_messages_storage
 
@@ -94,6 +94,7 @@ def mac_inventory(home):
     synced = set(cloud) & {"Desktop", "Documents"}
     roots = [(f"Synced {name}" if name in synced else name, path) for name, path in cloud.items()]
     roots.extend([("Home", home), *SYSTEM_ROOTS])
+    root_paths = dict(roots)
     exclusions = {os.fspath(path) for path in set(cloud.values()) | redirects}
     owner = home.name
     categories = defaultdict(Counter)
@@ -181,7 +182,13 @@ def mac_inventory(home):
                         if info.st_size < REVIEW_BYTES:
                             bucket["below_review_allocated_bytes"] += allocated
                         if reviewable and is_local(info) and allocated:
-                            add_file(files, allocated, info.st_size, entry.path, source, location)
+                            folder_root = None
+                            if source in ('Mac folders', 'iCloud Drive'):
+                                folder_root = root_paths[label]
+                                if label == 'Home' and location != 'Home':
+                                    folder_root = home / location
+                            add_file(files, allocated, info.st_size, entry.path, source, location,
+                                     date=file_date(info.st_mtime, 'modified'), folder_root=folder_root)
                         if info.st_size >= REVIEW_BYTES and allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
                             suffix = os.path.splitext(entry.name)[1].lower()
                             if suffix in VIDEO_EXTENSIONS and is_local(info):
@@ -251,7 +258,7 @@ def photo_inventory(home):
             WHERE r.ZASSET = a.Z_PK AND r.ZDATASTORESUBTYPE = 1 AND r.ZRESOURCETYPE = a.ZKIND
               AND r.ZDATALENGTH = attrs.ZORIGINALFILESIZE AND r.ZTRASHEDSTATE = 0
               AND r.ZREMOTEAVAILABILITY = 1
-        ) AND m.ZCLOUDLOCALSTATE = 3 AS remote_original
+        ) AND m.ZCLOUDLOCALSTATE = 3 AS remote_original, {asset_date}
         FROM ZASSET a
         LEFT JOIN ZADDITIONALASSETATTRIBUTES attrs ON attrs.ZASSET = a.Z_PK
         LEFT JOIN ZCLOUDMASTER m ON m.Z_PK = a.ZMASTER
@@ -260,7 +267,9 @@ def photo_inventory(home):
     totals, videos, files = Counter(), [], []
     with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=5)) as database:
         database.execute("PRAGMA query_only=ON")
-        for kind, size, asset_id, filename, remote in database.execute(query):
+        photo_columns = {column[1].upper() for column in database.execute("PRAGMA table_info(ZASSET)")}
+        asset_date = "a.ZDATECREATED" if "ZDATECREATED" in photo_columns else "NULL"
+        for kind, size, asset_id, filename, remote, captured in database.execute(query.format(asset_date=asset_date)):
             totals["records"] += 1
             if type(size) is not int or size <= 0:
                 totals["unknown_size"] += 1
@@ -269,7 +278,8 @@ def photo_inventory(home):
                 totals["remote_originals"] += 1
                 if filename:
                     add_file(files, size, size, filename, "Photos", "Photos Library", f"Photos:{asset_id}",
-                             kind_hint="Video" if kind == 1 else "Photos and Images")
+                             kind_hint="Video" if kind == 1 else "Photos and Images",
+                             date=file_date(captured, 'captured', APPLE_EPOCH))
                 if kind == 1 and size >= REVIEW_BYTES:
                     add_video(videos, size, size, "Photos", None)
             else:

@@ -59,7 +59,7 @@ struct MakeRoomMedia {
     static func main() async throws {
         let args = Array(CommandLine.arguments.dropFirst())
         guard args.count >= 3 else {
-            throw MediaError(message: "Usage: makeroom-media package INPUT OUTPUT, excerpt INPUT OUTPUT START_MS, or still INPUT OUTPUT TIME_MS")
+            throw MediaError(message: "Usage: makeroom-media package INPUT OUTPUT, benchmark INPUT OUTPUT, excerpt INPUT OUTPUT START_MS, or still INPUT OUTPUT TIME_MS")
         }
         let asset = AVURLAsset(url: URL(fileURLWithPath: args[1]))
         let destination = URL(fileURLWithPath: args[2])
@@ -70,6 +70,9 @@ struct MakeRoomMedia {
             guard timing.matches(try await Timing(asset: AVURLAsset(url: destination))) else {
                 throw MediaError(message: "The MP4 track timing differs from the source.")
             }
+            try output(timing)
+        case "benchmark":
+            try await benchmark(asset, timing: timing, at: destination)
             try output(timing)
         case "excerpt":
             guard args.count == 4, let start = Int(args[3]),
@@ -125,6 +128,25 @@ struct MakeRoomMedia {
             return
         }
         throw MediaError(message: "AVFoundation could not package both tracks as MP4.")
+    }
+
+    static func benchmark(_ asset: AVURLAsset, timing: Timing, at destination: URL) async throws {
+        let maxBytes = 16 * 1024 * 1024
+        guard !FileManager.default.fileExists(atPath: destination.path) else {
+            throw MediaError(message: "Choose a new benchmark output path.")
+        }
+        for preset in [AVAssetExportPreset960x540, AVAssetExportPreset640x480, AVAssetExportPresetLowQuality] {
+            guard let exporter = AVAssetExportSession(asset: asset, presetName: preset),
+                  exporter.supportedFileTypes.contains(.mp4) else { continue }
+            try await exporter.export(to: destination, as: .mp4)
+            let input = try await Timing(asset: AVURLAsset(url: destination))
+            let bytes = try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            if bytes > 0, bytes <= maxBytes, timing.matches(input) {
+                return
+            }
+            try FileManager.default.removeItem(at: destination)
+        }
+        throw MediaError(message: "The whole video could not fit within the request limit with its track timings intact.")
     }
 
     static func output<T: Encodable>(_ value: T) throws {

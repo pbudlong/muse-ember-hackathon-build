@@ -35,6 +35,12 @@ Voice 2 because this excerpt is from later in the original. Estimate the start a
 audible speech in integer milliseconds from the start of this excerpt. Use the same exact words
 for the keep quote. Suggest a frame from the middle of the greeting and describe what the frame
 shows and why this recording could matter. Use null if the evidence is missing.`;
+const BENCHMARK_PROMPT = `Analyze this one video with its embedded audio. File ID is BENCHMARK.
+Return a chronological verbatim transcript of the audible speech with neutral speaker labels
+and start and end timestamps in integer milliseconds measured from the start of this input.
+If a passage could matter to the owner, quote a contiguous passage from the transcript, give
+its timestamps, suggest a nearby frame and describe the actual scene and why the passage
+might be worth keeping. Use null for keep when no evidence justifies it. Avoid guessing identities.`;
 
 const string = { type: 'string' };
 const integer = { type: 'integer' };
@@ -244,7 +250,7 @@ function bill(usage) {
   return Math.ceil(tier * (100 * (incoming - cached) + 4 * cached + 500 * outgoing) / 1_000);
 }
 
-async function askEmber(key, video, prompt) {
+async function askEmber(key, video, prompt, outputTokens = 1800) {
   const started = Date.now();
   const response = await requestMeta(META_ENDPOINT, key, {
     method: 'POST',
@@ -254,7 +260,7 @@ async function askEmber(key, video, prompt) {
         { type: 'input_text', text: prompt },
         { type: 'input_video', video_url: 'data:video/mp4;base64,' + video },
       ] }],
-      max_output_tokens: 1800, reasoning: { effort: 'low' }, store: false,
+      max_output_tokens: outputTokens, reasoning: { effort: 'low' }, store: false,
       text: { format: { type: 'json_schema', name: 'makeroom_video_evidence', strict: true, schema } },
     }),
   });
@@ -320,6 +326,28 @@ function verifyModel(result, duration) {
     && ` ${words(segment.text)} `.includes(` ${words(quote)} `));
   if (!matching) throw new Problem(422, 'The keep quote did not match its timestamped transcript segment.');
   return { keep, transcript };
+}
+
+async function benchmarkVideo(request, env) {
+  // Only the trusted local pairing may run a benchmark. The video and result are not stored.
+  authorize(request, env.MAKEROOM_STORAGE_TOKEN);
+  requireReady(env);
+  const input = await boundedBytes(request, 16 * 1024 * 1024);
+  const type = String.fromCharCode(...input.slice(4, 12));
+  const duration = Number(request.headers.get('X-Video-Duration-Ms'));
+  if (input.length < 24 || !type.startsWith('ftyp') || type.endsWith('qt  ')
+      || !Number.isSafeInteger(duration) || duration <= 0 || duration > 600_000) {
+    throw new Problem(422, 'Provide one MP4 and its measured duration (up to 10 minutes).');
+  }
+  const spendId = `benchmark:${crypto.randomUUID()}`;
+  if (!await reserveSpend(env, spendId)) throw new Problem(429, 'The planned Ember budget has been reached.');
+  const { result, trace } = await askEmber(env.MODEL_API_KEY, encode(input), BENCHMARK_PROMPT, 6000);
+  await recordSpend(env, spendId, trace);
+  const valid = result?.file_id === 'BENCHMARK' && Array.isArray(result.transcript) && result.transcript.every(segment =>
+    Number.isInteger(segment.start_ms) && Number.isInteger(segment.end_ms) && segment.start_ms >= 0
+    && segment.end_ms <= duration + 100 && segment.start_ms < segment.end_ms && typeof segment.text === 'string');
+  return json({ status: valid ? 'complete' : 'review', input_bytes: input.length,
+    duration_ms: duration, input_sha256: await digest(input), result: valid ? result : null, trace });
 }
 
 async function markReview(env, id, message, trace) {
@@ -472,7 +500,7 @@ function contract(origin) {
     'application/json': { schema: object({ source_base64: { type: 'string', format: 'byte' } }) },
   } };
   return {
-    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.4' }, servers: [{ url: origin }],
+    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.5' }, servers: [{ url: origin }],
     components: { securitySchemes: {
       SitesAccess: { type: 'apiKey', name: 'OAI-Sites-Authorization', in: 'header',
         description: 'Enter the complete Bearer value in the secure credential form.' },
@@ -524,6 +552,7 @@ export default {
       const path = url.pathname;
       const get = request.method === 'GET';
       const post = request.method === 'POST';
+      if (post && path === '/operator/video-benchmark') return await benchmarkVideo(request, env);
       if (get && path === '/') return json({ service: 'MakeRoom', milestone: 'Birthday evidence' });
       // These routes are behind the owner-only Sites gateway.
       if (get && path === '/admin') return emberAdmin(await emberCredits(env), noCache);

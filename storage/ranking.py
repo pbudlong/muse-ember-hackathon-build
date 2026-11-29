@@ -1,5 +1,6 @@
 """Prepare bounded ranked metadata. File contents stay with Muse."""
 
+from datetime import datetime, timezone
 import hashlib
 import heapq
 from pathlib import Path
@@ -9,13 +10,25 @@ from file_metadata import classify
 
 RANK_LIMIT = 10
 REVIEW_BYTES = 1_000_000
+APPLE_EPOCH = 978_307_200
 
 
 def display_name(name):
     return ''.join(character for character in name if category(character) not in ('Cc', 'Cf'))[:255]
 
 
-def add_file(heap, occupied, logical, path, source, location, identity=None, kind_hint=None, residency=None):
+def file_date(seconds, kind, epoch=0):
+    if type(seconds) not in (int, float) or not seconds:
+        return None
+    try:
+        at = datetime.fromtimestamp(seconds + epoch, timezone.utc)
+    except (ValueError, OverflowError, OSError):
+        return None
+    return {'at': at.isoformat(timespec='seconds'), 'kind': kind}
+
+
+def add_file(heap, occupied, logical, path, source, location, identity=None, kind_hint=None, residency=None,
+             *, date=None, folder_root=None):
     if occupied <= 0 or logical < REVIEW_BYTES:
         return
     if len(heap) == RANK_LIMIT and occupied <= heap[0][0]:
@@ -29,10 +42,15 @@ def add_file(heap, occupied, logical, path, source, location, identity=None, kin
         kind, subtype = 'Video', 'Movies and clips'
     elif kind_hint and kind == 'Other':
         kind = kind_hint
+    folder = None
+    if folder_root is not None:
+        relative = Path(path).parent.relative_to(folder_root)
+        if relative.parts:
+            folder = display_name(relative.as_posix())
     row = {
         'id': file_id, 'name': name, 'bytes': occupied, 'logical_bytes': logical,
         'source': source, 'macrodirectory': location, 'kind': kind, 'subtype': subtype,
-        'format': extension, 'residency': residency,
+        'format': extension, 'residency': residency, 'date': date, 'relative_folder': folder,
     }
     entry = (occupied, file_id, row)
     if len(heap) < RANK_LIMIT:
