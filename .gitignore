@@ -1,12 +1,9 @@
-# Local configuration and credentials
+dist/
 .env
 .env.*
 !.env.example
-.direnv/
-
-# Local working files and production media
-.DS_Store
-*.log
-/private/
-/recordings/raw/
-/media/masters/
+.dev.vars*
+.wrangler/
+/.local/
+/.openai/hosting.json
+__pycache__/

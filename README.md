@@ -1,2 +1,24 @@
-# muse-ember-hackathon-build
-Public submission repository for the Muse Ember Hackathon Build.
+# MakeRoom
+
+MakeRoom helps people free space on their Mac and in iCloud while preserving files that matter. Muse is the interface. It shows what the storage assessment accounted for, reports coverage gaps, and brings exact quotes and timestamped stills into the conversation for videos worth keeping.
+
+## Hackathon prototype
+
+- **Storage assessment** measures approved Mac roots and compares the totals with Apple Settings when those readings are supplied. The iCloud total includes the Apple Backups figure when available and identifies that contribution.
+- **Evidence review** uses Muse for Mac to retrieve the approved synthetic Birthday recording. The private service verifies the original bytes. A media worker preserves the embedded audio and original timeline, then `muse-ember-1.0` supplies the quote, suggested time and reason to keep. The worker extracts the source JPEG. A single timed Ember recheck can resolve a timing mismatch.
+- **Verified in Muse for Mac** are a fresh storage assessment within ±10% for both destinations on one test Mac, and a native upload and corrected Birthday evidence card. WhatsApp routing and broader media review are separate milestones.
+
+## Run the prototype
+
+1. Attach a D1 database as `DB` to an owner-private Sites project and apply the migrations under `drizzle/`. Put your project configuration in `.openai/hosting.json` and keep that file private.
+2. Set the keys listed in `.env.example` as hosted runtime secrets. Run `npm run build` to stage the Worker. The image and connector API are under the same private Site origin.
+3. Pair the storage worker with `python3 -Bu storage/poll.py`. Supply one JSON line over an echo-disabled stdin with `origin`, `sites_token` and `storage_token`. Run the media worker with `python3 -Bu processor/run.py` using `origin`, `sites_token` and `media_token`. The media worker requires macOS and the Swift command-line tools. Use the private Site origin you control.
+4. Connect Muse to the Site’s `/openapi.json` with your Site access credential. `POST /storage-assessments` starts an assessment and `GET /storage-assessments/{id}` reports progress and totals. For the evidence demo, use [the synthetic Birthday fixture](fixtures/birthday-original.mov) with the review operations in the same contract.
+
+The storage worker counts allocations in iCloud Drive, synced Desktop/Documents, the paired home, Applications and Library. It counts regular-file hard links once and includes hidden and small files. Muse alone retrieves media content. The private service processes the uploaded copy and expires review state. Only synthetic fixtures and cleared results belong in the public repo and demo.
+
+## Release design
+
+The release target is the existing Muse app plus a MakeRoom connector, with no separate MakeRoom installer. MakeRoom’s hosted service handles aggregation, Ember calls and media processing. Muse on the Mac still needs permission to access approved sources. The prototype helper supplies allocated bytes and catalog metadata that Muse did not expose in our diagnostic. Full storage comparisons without the helper depend on native access to those measurements. With current capabilities, the release can show reachable logical sizes, Apple figures when available, and explicit coverage gaps.
+
+[Muse file and app access on Mac](https://www.meta.com/help/superintelligence/1126304576638594/) · [Muse connector guidelines](https://platform.muse.ai/docs)

@@ -1,0 +1,282 @@
+"""Measure approved storage metadata without reading or transferring media."""
+
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
+from datetime import datetime, timezone
+import heapq
+import json
+import os
+from pathlib import Path
+import plistlib
+import sqlite3
+import stat
+import subprocess
+from tempfile import TemporaryDirectory
+
+from audit_icloud_drive import audit_icloud_drive
+from file_metadata import is_local
+from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots
+from read_messages_storage import scan_messages_storage
+
+REVIEW_BYTES = 1_000_000
+DATA = Path("/System/Volumes/Data")
+MAC_SCOPE = "approved_roots"
+SYSTEM_ROOTS = (("Applications", Path("/Applications")), ("Library", Path("/Library")))
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def category(parts, owner, synced):
+    if not parts:
+        return "System Data"
+    if parts[0] == "Applications":
+        return "Applications"
+    if parts[0] != "Users":
+        return "System Data"
+    if len(parts) < 3 or parts[1] != owner:
+        return "Documents"
+    folder = parts[2]
+    if folder == "Library" and len(parts) > 3:
+        area = parts[3]
+        if area == "Mobile Documents":
+            return "iCloud Drive"
+        if area in ("Messages", "Mail", "Developer"):
+            return area
+        if parts[3:5] == ("Application Support", "MobileSync"):
+            return "iOS Files"
+        return "System Data"
+    if folder in synced:
+        return "iCloud Drive"
+    if folder == "Pictures":
+        return "Photos"
+    if folder == ".Trash":
+        return "Trash"
+    if folder in ("Music", "Applications"):
+        return folder
+    return "Documents"
+
+
+def add_video(heap, size, logical, category_name, format_name):
+    entry = (size, logical, category_name, format_name)
+    if len(heap) < 10:
+        heapq.heappush(heap, entry)
+    elif entry > heap[0]:
+        heapq.heapreplace(heap, entry)
+
+
+def mac_inventory(home):
+    try:
+        cloud, redirects = drive_roots(home)
+    except (OSError, RuntimeError):
+        cloud, redirects = {}, set()
+    synced = set(cloud) & {"Desktop", "Documents"}
+    roots = [(f"Synced {name}" if name in synced else name, path) for name, path in cloud.items()]
+    roots.extend([("Home", home), *SYSTEM_ROOTS])
+    exclusions = {os.fspath(path) for path in set(cloud.values()) | redirects}
+    owner = home.name
+    categories = defaultdict(Counter)
+    coverage = {} if cloud else {"iCloud Drive": "unavailable"}
+    videos = []
+    visited = set()
+    pending = []
+    # The first root owns an inode seen through multiple hard links.
+    # Visit the Drive and its redirects first, then home, Applications and Library.
+    for label, root in roots:
+        parts = root.parts[1:6]
+        group = category(parts, owner, synced)
+        try:
+            info = root.lstat()
+            if not stat.S_ISDIR(info.st_mode) or not is_local(info):
+                raise OSError("The root is not a readable local directory.")
+        except OSError:
+            categories[group]["unreadable"] += 1
+            coverage[label] = "unavailable"
+            continue
+        coverage[label] = "included"
+        pending.append((root, parts, group, False, info.st_dev, label))
+    if not pending:
+        raise RuntimeError("The approved Mac roots are unavailable.")
+    pending.reverse()
+    while pending:
+        folder, parents, group, hidden_parent, device, label = pending.pop()
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if entry.path in exclusions:
+                        continue
+                    # Reclassify only near the top of the tree. Keep private names local.
+                    parts = parents + (entry.name,) if len(parents) < 5 else parents
+                    hidden = hidden_parent or entry.name.startswith(".")
+                    kind = category(parts, owner, synced)
+                    bucket = categories[kind]
+                    try:
+                        info = entry.stat(follow_symlinks=False)
+                    except OSError:
+                        bucket["unreadable"] += 1
+                        coverage[label] = "partial"
+                        continue
+                    if info.st_dev != device:
+                        bucket["other_volumes"] += 1
+                        continue
+                    allocated = info.st_blocks * 512
+                    mode = info.st_mode
+                    if stat.S_ISDIR(mode):
+                        bucket["directories"] += 1
+                        bucket["allocated_bytes"] += allocated
+                        if is_local(info):
+                            pending.append((entry.path, parts, kind, hidden, device, label))
+                        else:
+                            bucket["dataless_directories"] += 1
+                            coverage[label] = "partial"
+                    elif stat.S_ISLNK(mode):
+                        bucket["links"] += 1
+                        bucket["allocated_bytes"] += allocated
+                    elif stat.S_ISREG(mode):
+                        if info.st_nlink > 1:
+                            identity = (info.st_dev, info.st_ino)
+                            if identity in visited:
+                                bucket["hard_link_aliases"] += 1
+                                continue
+                            visited.add(identity)
+                        bucket["files"] += 1
+                        bucket["allocated_bytes"] += allocated
+                        bucket["logical_bytes"] += info.st_size
+                        bucket["hidden_files"] += hidden
+                        if info.st_size < REVIEW_BYTES:
+                            bucket["below_review_allocated_bytes"] += allocated
+                        elif allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
+                            suffix = os.path.splitext(entry.name)[1].lower()
+                            if suffix in VIDEO_EXTENSIONS and is_local(info):
+                                add_video(videos, allocated, info.st_size, kind, suffix[1:])
+        except OSError:
+            categories[group]["unreadable"] += 1
+            coverage[label] = "partial"
+    return {
+        "scope": MAC_SCOPE,
+        "roots": coverage,
+        "categories": dict(categories),
+        "largest_videos": [
+            {"bytes": size, "logical_bytes": logical, "category": group, "format": extension}
+            for size, logical, group, extension in sorted(videos, reverse=True)
+        ],
+    }
+
+
+def system_volumes():
+    # A sealed system snapshot shares f_blocks with Data. Use the volume's own Used counter.
+    df = subprocess.check_output(["/bin/df", "-k", "/", str(DATA)], text=True, timeout=10).splitlines()
+    system, data = df[-2].split(), df[-1].split()
+    fields = {"system_bytes": int(system[2]) * 1024 if system[0] != data[0] else 0,
+              "data_volume_used_bytes": int(data[2]) * 1024}
+    try:
+        with TemporaryDirectory(prefix="makeroom-volume-") as cache:
+            output = subprocess.check_output(
+                ["/usr/bin/swift", "-module-cache-path", cache, str(Path(__file__).with_name("volume_capacity.swift"))],
+                timeout=35)
+        fields.update(json.loads(output))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    try:
+        disks = plistlib.loads(subprocess.check_output(
+            ["/usr/sbin/diskutil", "apfs", "list", "-plist"], stderr=subprocess.DEVNULL, timeout=15))
+    except (OSError, subprocess.SubprocessError, plistlib.InvalidFileException):
+        return fields
+    data_identifier = data[0].removeprefix("/dev/")
+    for container in disks.get("Containers", []):
+        volumes = container.get("Volumes", [])
+        if any(volume.get("DeviceIdentifier") == data_identifier for volume in volumes):
+            fields["container_used_bytes"] = container["CapacityCeiling"] - container["CapacityFree"]
+            fields["auxiliary_volumes"] = {
+                role: volume["CapacityInUse"] for volume in volumes for role in volume.get("Roles", [])
+                if role not in ("Data", "System") and isinstance(volume.get("CapacityInUse"), int)
+            }
+            break
+    return fields
+
+
+def photo_inventory(home):
+    libraries = sorted(path for path in (home / "Pictures").glob("*.photoslibrary")
+                       if stat.S_ISDIR(path.lstat().st_mode))
+    if len(libraries) != 1:
+        raise RuntimeError("A single Photos library could not be identified.")
+    directory = libraries[0] / "database"
+    database = directory / "Photos.sqlite"
+    if not stat.S_ISDIR(directory.lstat().st_mode) or not stat.S_ISREG(database.lstat().st_mode):
+        raise RuntimeError("The Photos catalog is unavailable.")
+    # Tahoe stores photo originals as type 0 and video originals as type 1.
+    # Match the original's length and require a remote record, excluding derivative stores.
+    query = """
+        SELECT a.ZKIND, attrs.ZORIGINALFILESIZE, EXISTS (
+            SELECT 1 FROM ZINTERNALRESOURCE r
+            WHERE r.ZASSET = a.Z_PK AND r.ZDATASTORESUBTYPE = 1 AND r.ZRESOURCETYPE = a.ZKIND
+              AND r.ZDATALENGTH = attrs.ZORIGINALFILESIZE AND r.ZTRASHEDSTATE = 0
+              AND r.ZREMOTEAVAILABILITY = 1
+        ) AND m.ZCLOUDLOCALSTATE = 3 AS remote_original
+        FROM ZASSET a
+        LEFT JOIN ZADDITIONALASSETATTRIBUTES attrs ON attrs.ZASSET = a.Z_PK
+        LEFT JOIN ZCLOUDMASTER m ON m.Z_PK = a.ZMASTER
+        WHERE a.ZTRASHEDSTATE = 0
+    """
+    totals, videos = Counter(), []
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=5)) as database:
+        database.execute("PRAGMA query_only=ON")
+        for kind, size, remote in database.execute(query):
+            totals["records"] += 1
+            if type(size) is not int or size <= 0:
+                totals["unknown_size"] += 1
+            elif remote:
+                totals["remote_original_bytes"] += size
+                totals["remote_originals"] += 1
+                if kind == 1 and size >= REVIEW_BYTES:
+                    add_video(videos, size, size, "Photos", None)
+            else:
+                totals["original_bytes_with_unknown_cloud_state"] += size
+    return {**totals, "largest_videos": [
+        {"bytes": size, "category": group} for size, _, group, _ in sorted(videos, reverse=True)
+    ]}
+
+
+def drive_inventory(home):
+    result = audit_icloud_drive(home)
+    if not result["locations"]:
+        raise RuntimeError("The iCloud Drive namespace is unavailable.")
+    totals = Counter()
+    for states in result["locations"].values():
+        for name, values in states.items():
+            totals[name] += values["logical_bytes"]
+    return {"states": dict(totals), "coverage": result["coverage"],
+            "largest_videos": result["review"].get("largest_cloud_videos", [])}
+
+
+def safe_measure(function, *args):
+    try:
+        return {"available": True, **function(*args)}
+    except (OSError, RuntimeError, ValueError, sqlite3.Error, subprocess.SubprocessError):
+        return {"available": False}
+
+
+def assess(on_progress=None):
+    home = Path.home()
+    started = now()
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        jobs = {
+            pool.submit(safe_measure, mac_inventory, home): "mac",
+            pool.submit(safe_measure, system_volumes): "system",
+            pool.submit(safe_measure, drive_inventory, home): "drive",
+            pool.submit(safe_measure, photo_inventory, home): "photos",
+            pool.submit(safe_measure, scan_messages_storage, home / "Library" / "Messages"): "messages",
+        }
+        measured = {}
+        for future in as_completed(jobs):
+            measured[jobs[future]] = future.result()
+            if on_progress:
+                on_progress({key: "measured" if result["available"] else "unavailable"
+                             for key, result in measured.items()})
+        return {"started_at": started, "finished_at": now(), **measured}
+
+
+if __name__ == "__main__":
+    print(json.dumps(assess(), indent=2))
