@@ -1,4 +1,5 @@
 import { storageContract, storageRoute } from './storage.js';
+import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-budget.js';
 
 const FIXTURE = {
   id: 'V01',
@@ -12,8 +13,6 @@ const MODEL = 'muse-ember-1.0';
 const META_ENDPOINT = 'https://api.meta.ai/v1/responses';
 const JOB_LIFETIME = 30 * 60_000;
 const LEASE_LENGTH = 90_000;
-const RESERVATION = 320_000; // US microdollars, covering long-context input and capped output.
-const PLANNED_BUDGET = 8_000_000;
 const ID = '[0-9a-f-]{36}';
 const REVIEW_PATH = new RegExp('^/reviews/(' + ID + ')$');
 const SOURCE_PATH = new RegExp('^/reviews/(' + ID + ')/(source|recheck-source)$');
@@ -318,20 +317,6 @@ async function markReview(env, id, message, trace) {
     .bind(message, trace ? JSON.stringify(trace) : null, id).run();
 }
 
-async function reserveSpend(env, key) {
-  return env.DB.prepare(
-    `INSERT INTO ember_spend (review_id, microdollars)
-     SELECT ?, ? WHERE (SELECT COALESCE(SUM(microdollars), 0) FROM ember_spend) + ? <= ? RETURNING review_id`,
-  ).bind(key, RESERVATION, RESERVATION, PLANNED_BUDGET).first();
-}
-
-async function recordSpend(env, key, trace) {
-  if (trace.estimated_cost_microdollars !== null) {
-    await env.DB.prepare('UPDATE ember_spend SET microdollars=? WHERE review_id=?')
-      .bind(trace.estimated_cost_microdollars, key).run();
-  }
-}
-
 function birthdayTimingMatches(keep) {
   const start = keep.speech_start_ms;
   return Math.abs(start - FIXTURE.greetingOnset) <= 750
@@ -529,6 +514,9 @@ export default {
       const get = request.method === 'GET';
       const post = request.method === 'POST';
       if (get && path === '/') return json({ service: 'MakeRoom', milestone: 'Birthday evidence' });
+      // These routes are behind the owner-only Sites gateway.
+      if (get && path === '/admin') return emberAdmin(await emberCredits(env), noCache);
+      if (get && path === '/admin/usage') return json(await emberCredits(env));
       if (get && path === '/health') {
         authorize(request, env.MAKEROOM_REVIEW_TOKEN);
         return json({ status: env.MODEL_API_KEY ? 'ready' : 'waiting_for_secret', model: MODEL, fixture: FIXTURE.id });
