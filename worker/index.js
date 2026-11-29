@@ -472,7 +472,7 @@ function contract(origin) {
     'application/json': { schema: object({ source_base64: { type: 'string', format: 'byte' } }) },
   } };
   return {
-    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.2' }, servers: [{ url: origin }],
+    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.4' }, servers: [{ url: origin }],
     components: { securitySchemes: {
       SitesAccess: { type: 'apiKey', name: 'OAI-Sites-Authorization', in: 'header',
         description: 'Enter the complete Bearer value in the secure credential form.' },
@@ -541,7 +541,7 @@ export default {
       if (get && path === '/openapi.json') {
         return json(contract(url.origin));
       }
-      const fileReview = await reviewStorageFile(request, env, path, { body, decode, digest, bill, requestMeta, json, Problem });
+      const fileReview = await reviewStorageFile(request, env, path, { body, boundedBytes, decode, digest, bill, requestMeta, json, Problem });
       if (fileReview) return fileReview;
       const storage = await storageRoute(request, env, path, { body, json, authorize, Problem });
       if (storage) return storage;
