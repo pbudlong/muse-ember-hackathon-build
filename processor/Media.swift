@@ -143,17 +143,21 @@ struct MakeRoomMedia {
         for preset in [AVAssetExportPreset960x540, AVAssetExportPresetMediumQuality, AVAssetExportPresetLowQuality] {
             guard let exporter = AVAssetExportSession(asset: asset, presetName: preset),
                   exporter.supportedFileTypes.contains(.mp4) else { continue }
+            let attempt = destination.deletingLastPathComponent()
+                .appendingPathComponent(UUID().uuidString).appendingPathExtension("mp4")
             exporter.metadata = []
             exporter.shouldOptimizeForNetworkUse = true
-            try await exporter.export(to: destination, as: .mp4)
-            let input = try await Timing(asset: AVURLAsset(url: destination))
-            let bytes = try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            defer { try? FileManager.default.removeItem(at: attempt) }
+            try await exporter.export(to: attempt, as: .mp4)
+            let input = try await Timing(asset: AVURLAsset(url: attempt))
+            let attributes = try FileManager.default.attributesOfItem(atPath: attempt.path)
+            let bytes = (attributes[.size] as? NSNumber)?.intValue ?? 0
             if bytes > 0, bytes <= maxBytes, timing.matches(input, tolerance: 200) {
+                try FileManager.default.moveItem(at: attempt, to: destination)
                 return input
             }
-            let diagnostic = "Rejected benchmark export: \(bytes) bytes, source \(timing), input \(input).\n"
+            let diagnostic = "Rejected \(preset) benchmark export: \(bytes) bytes, source \(timing), input \(input).\n"
             FileHandle.standardError.write(Data(diagnostic.utf8))
-            try FileManager.default.removeItem(at: destination)
         }
         throw MediaError(message: "The whole video could not fit within the request limit with its track timings intact.")
     }
