@@ -16,10 +16,10 @@ from tempfile import TemporaryDirectory
 
 from audit_icloud_drive import audit_icloud_drive
 from file_metadata import is_local
+from ranking import REVIEW_BYTES, add_file, ranked_files, ranked_folders
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots
 from read_messages_storage import scan_messages_storage
 
-REVIEW_BYTES = 1_000_000
 DATA = Path("/System/Volumes/Data")
 MAC_SCOPE = "approved_roots"
 SYSTEM_ROOTS = (("Applications", Path("/Applications")), ("Library", Path("/Library")))
@@ -67,6 +67,25 @@ def add_video(heap, size, logical, category_name, format_name):
         heapq.heapreplace(heap, entry)
 
 
+def ranking_location(parts, label, group):
+    if label in ('iCloud Drive', 'Synced Desktop', 'Synced Documents'):
+        return 'iCloud Drive', 'Drive root' if label == 'iCloud Drive' else label, True
+    if label in ('Applications', 'Library'):
+        return 'Mac folders', label, False
+    folder = parts[2] if len(parts) > 2 else 'Home'
+    area = parts[3] if len(parts) > 3 else ''
+    detail = parts[4] if len(parts) > 4 else ''
+    if group == 'Messages':
+        return 'Messages', 'Attachments' if detail == 'Attachments' else 'Messages data', detail == 'Attachments'
+    if group == 'Photos' and area.lower().endswith('.photoslibrary'):
+        return 'Photos', 'Photos Library', detail.lower() == 'originals'
+    if folder == 'Library':
+        return 'Mac folders', 'Home Library', False
+    if folder.startswith('.'):
+        return 'Mac folders', 'Hidden home data', False
+    return 'Mac folders', folder, label == 'Home'
+
+
 def mac_inventory(home):
     try:
         cloud, redirects = drive_roots(home)
@@ -80,12 +99,21 @@ def mac_inventory(home):
     categories = defaultdict(Counter)
     coverage = {} if cloud else {"iCloud Drive": "unavailable"}
     videos = []
+    files = []
+    folders = Counter()
     visited = set()
     pending = []
     # The first root owns an inode seen through multiple hard links.
     # Visit the Drive and its redirects first, then home, Applications and Library.
     for label, root in roots:
-        parts = root.parts[1:6]
+        if label == 'Home':
+            parts = ('Users', owner)
+        elif label == 'iCloud Drive':
+            parts = ('Users', owner, 'Library', 'Mobile Documents', 'com~apple~CloudDocs')
+        elif label.startswith('Synced '):
+            parts = ('Users', owner, label.removeprefix('Synced '))
+        else:
+            parts = (label,)
         group = category(parts, owner, synced)
         try:
             info = root.lstat()
@@ -123,9 +151,12 @@ def mac_inventory(home):
                         continue
                     allocated = info.st_blocks * 512
                     mode = info.st_mode
+                    location_parts = parts[:2] if len(parts) == 3 and not stat.S_ISDIR(mode) else parts
+                    source, location, reviewable = ranking_location(location_parts, label, kind)
                     if stat.S_ISDIR(mode):
                         bucket["directories"] += 1
                         bucket["allocated_bytes"] += allocated
+                        folders[(source, location)] += allocated
                         if is_local(info):
                             pending.append((entry.path, parts, kind, hidden, device, label))
                         else:
@@ -134,6 +165,7 @@ def mac_inventory(home):
                     elif stat.S_ISLNK(mode):
                         bucket["links"] += 1
                         bucket["allocated_bytes"] += allocated
+                        folders[(source, location)] += allocated
                     elif stat.S_ISREG(mode):
                         if info.st_nlink > 1:
                             identity = (info.st_dev, info.st_ino)
@@ -143,11 +175,14 @@ def mac_inventory(home):
                             visited.add(identity)
                         bucket["files"] += 1
                         bucket["allocated_bytes"] += allocated
+                        folders[(source, location)] += allocated
                         bucket["logical_bytes"] += info.st_size
                         bucket["hidden_files"] += hidden
                         if info.st_size < REVIEW_BYTES:
                             bucket["below_review_allocated_bytes"] += allocated
-                        elif allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
+                        if reviewable and is_local(info) and allocated:
+                            add_file(files, allocated, info.st_size, entry.path, source, location)
+                        if info.st_size >= REVIEW_BYTES and allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
                             suffix = os.path.splitext(entry.name)[1].lower()
                             if suffix in VIDEO_EXTENSIONS and is_local(info):
                                 add_video(videos, allocated, info.st_size, kind, suffix[1:])
@@ -158,6 +193,8 @@ def mac_inventory(home):
         "scope": MAC_SCOPE,
         "roots": coverage,
         "categories": dict(categories),
+        "largest_files": ranked_files(files),
+        "largest_folders": ranked_folders(folders),
         "largest_videos": [
             {"bytes": size, "logical_bytes": logical, "category": group, "format": extension}
             for size, logical, group, extension in sorted(videos, reverse=True)
@@ -209,7 +246,7 @@ def photo_inventory(home):
     # Tahoe stores photo originals as type 0 and video originals as type 1.
     # Match the original's length and require a remote record, excluding derivative stores.
     query = """
-        SELECT a.ZKIND, attrs.ZORIGINALFILESIZE, EXISTS (
+        SELECT a.ZKIND, attrs.ZORIGINALFILESIZE, a.Z_PK, a.ZFILENAME, EXISTS (
             SELECT 1 FROM ZINTERNALRESOURCE r
             WHERE r.ZASSET = a.Z_PK AND r.ZDATASTORESUBTYPE = 1 AND r.ZRESOURCETYPE = a.ZKIND
               AND r.ZDATALENGTH = attrs.ZORIGINALFILESIZE AND r.ZTRASHEDSTATE = 0
@@ -220,21 +257,26 @@ def photo_inventory(home):
         LEFT JOIN ZCLOUDMASTER m ON m.Z_PK = a.ZMASTER
         WHERE a.ZTRASHEDSTATE = 0
     """
-    totals, videos = Counter(), []
+    totals, videos, files = Counter(), [], []
     with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=5)) as database:
         database.execute("PRAGMA query_only=ON")
-        for kind, size, remote in database.execute(query):
+        for kind, size, asset_id, filename, remote in database.execute(query):
             totals["records"] += 1
             if type(size) is not int or size <= 0:
                 totals["unknown_size"] += 1
             elif remote:
                 totals["remote_original_bytes"] += size
                 totals["remote_originals"] += 1
+                if filename:
+                    add_file(files, size, size, filename, "Photos", "Photos Library", f"Photos:{asset_id}",
+                             kind_hint="Video" if kind == 1 else "Photos and Images")
                 if kind == 1 and size >= REVIEW_BYTES:
                     add_video(videos, size, size, "Photos", None)
             else:
                 totals["original_bytes_with_unknown_cloud_state"] += size
-    return {**totals, "largest_videos": [
+    folders = {("Photos", "Photos Library"): totals["remote_original_bytes"]}
+    return {**totals, "largest_files": ranked_files(files), "largest_folders": ranked_folders(folders),
+            "largest_videos": [
         {"bytes": size, "category": group} for size, _, group, _ in sorted(videos, reverse=True)
     ]}
 
@@ -248,6 +290,8 @@ def drive_inventory(home):
         for name, values in states.items():
             totals[name] += values["logical_bytes"]
     return {"states": dict(totals), "coverage": result["coverage"],
+            "largest_files": result["review"]["largest_cloud_files"],
+            "largest_folders": result["review"]["largest_cloud_folders"],
             "largest_videos": result["review"].get("largest_cloud_videos", [])}
 
 

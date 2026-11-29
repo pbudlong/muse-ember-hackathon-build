@@ -66,7 +66,7 @@ def main():
     last_error = None
     while True:
         try:
-            job = send(config, "/storage-worker/claim", {"mac_scope": MAC_SCOPE})["job"]
+            job = send(config, "/storage-worker/claim", {"mac_scope": MAC_SCOPE, "inventory_version": 2})["job"]
             if job:
                 run(config, job)
             last_error = None

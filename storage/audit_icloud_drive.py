@@ -6,6 +6,7 @@ from pathlib import Path
 import stat
 
 from file_metadata import classify
+from ranking import add_file, ranked_files, ranked_folders
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots, foundation_statuses, is_local
 
 
@@ -90,7 +91,8 @@ def audit_icloud_drive(home):
     totals = {location: {state: {'files': 0, 'logical_bytes': 0, 'mac_allocated_bytes': 0}
                          for state in STATES} for location in roots}
     largest = defaultdict(list)
-    cloud_videos = []
+    cloud_videos, cloud_files = [], []
+    cloud_folders = Counter()
     review_count = small_logical = small_allocated = 0
     for path, location, info in files:
         logical = info.st_size
@@ -107,13 +109,19 @@ def audit_icloud_drive(home):
         bucket['files'] += 1
         bucket['logical_bytes'] += logical
         bucket['mac_allocated_bytes'] += allocated
+        verified = state in ('icloud_only', 'mac_and_icloud')
+        group = 'Drive root' if location == 'iCloud Drive' else f'Synced {location}'
+        if verified:
+            cloud_folders[('iCloud Drive', group)] += logical
         if logical < REVIEW_THRESHOLD:
             small_logical += logical
             small_allocated += allocated
             continue
         review_count += 1
-        if state in ('icloud_only', 'mac_and_icloud') and path.suffix.lower() in VIDEO_EXTENSIONS and len(cloud_videos) < 10:
-            cloud_videos.append({'bytes': logical, 'category': 'iCloud Drive', 'format': path.suffix.lower()[1:]})
+        if verified:
+            add_file(cloud_files, logical, logical, path, 'iCloud Drive', group, residency=state)
+            if path.suffix.lower() in VIDEO_EXTENSIONS and len(cloud_videos) < 10:
+                cloud_videos.append({'bytes': logical, 'category': 'iCloud Drive', 'format': path.suffix.lower()[1:]})
         if len(largest[state]) < 3:
             kind, _, format_name = classify(path)
             largest[state].append({
@@ -133,5 +141,7 @@ def audit_icloud_drive(home):
             'below_threshold_mac_allocated_bytes': small_allocated,
             'largest': {state: largest[state] for state in STATES},
             'largest_cloud_videos': cloud_videos,
+            'largest_cloud_files': ranked_files(cloud_files),
+            'largest_cloud_folders': ranked_folders(cloud_folders),
         },
     }

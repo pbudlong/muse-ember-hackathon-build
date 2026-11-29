@@ -1,5 +1,6 @@
 import { storageContract, storageRoute } from './storage.js';
 import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-budget.js';
+import { fileEvidenceContract, reviewStorageFile } from './file-evidence.js';
 
 const FIXTURE = {
   id: 'V01',
@@ -198,7 +199,16 @@ async function readReview(env, url, id) {
   ).bind(id, expiredBefore()).first();
   if (!row) throw new Problem(404, 'The Birthday review is unavailable or expired.');
   const result = row.result ? JSON.parse(row.result) : null;
-  if (result) result.still_url = requestApi(url, `/reviews/${id}/source-still.jpg`);
+  if (result) {
+    result.still_url = requestApi(url, `/reviews/${id}/source-still.jpg`);
+    result.evidence = {
+      status: 'ready',
+      preview: { summary: result.quote, keep_reason: result.reason,
+        timeline: { start_ms: result.speech_start_ms, end_ms: result.speech_end_ms } },
+      expanded: { transcript: result.transcript, visible_detail: result.visible_detail, frame_ms: result.frame_ms,
+        source_sha256: result.source_sha256, still_sha256: result.still_sha256 },
+    };
+  }
   return json({
     review_id: id, status: row.status, result, message: row.message,
     source: row.source_uploaded_at === null ? null : sourceReceipt(),
@@ -462,7 +472,7 @@ function contract(origin) {
     'application/json': { schema: object({ source_base64: { type: 'string', format: 'byte' } }) },
   } };
   return {
-    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.1' }, servers: [{ url: origin }],
+    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.2' }, servers: [{ url: origin }],
     components: { securitySchemes: {
       SitesAccess: { type: 'apiKey', name: 'OAI-Sites-Authorization', in: 'header',
         description: 'Enter the complete Bearer value in the secure credential form.' },
@@ -470,6 +480,7 @@ function contract(origin) {
     security: [{ SitesAccess: [] }],
     paths: {
       ...storageContract(response),
+      ...fileEvidenceContract(response),
       '/reviews': { post: {
         operationId: 'startBirthdayReview', summary: 'Start an Ember review of Birthday original.mov',
         description: 'Reserve one review and return the source upload URL. Use the same ID for the native Muse file handoff and the result.',
@@ -495,7 +506,7 @@ function contract(origin) {
       '/reviews/{review_id}': { get: {
         operationId: 'getBirthdayReview', parameters: [reviewID],
         summary: 'Read Birthday review progress and evidence',
-        description: 'Poll the same ID until complete or review, including during an automatic timing recheck if needed. Preserve the exact quote, speech_start_ms, speech_end_ms, frame_ms and keep reason. Retrieve the actual JPEG from getBirthdaySourceStill and display it alongside its frame timestamp.',
+        description: 'Poll the same ID until complete or review, including during an automatic timing recheck. Show result.evidence.preview alongside the selected file, with result.evidence.expanded available in an inline expandable view or follow-up. Fetch getBirthdaySourceStill through the authenticated connector and display the actual JPEG inline with its source timestamp.',
         responses: { 200: response },
       } },
       '/reviews/{review_id}/source-still.jpg': { get: {
@@ -530,6 +541,8 @@ export default {
       if (get && path === '/openapi.json') {
         return json(contract(url.origin));
       }
+      const fileReview = await reviewStorageFile(request, env, path, { body, decode, digest, bill, requestMeta, json, Problem });
+      if (fileReview) return fileReview;
       const storage = await storageRoute(request, env, path, { body, json, authorize, Problem });
       if (storage) return storage;
       if (post && path === '/reviews') {

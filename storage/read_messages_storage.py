@@ -10,6 +10,7 @@ from unicodedata import normalize
 
 from file_metadata import classify
 from file_metadata import is_local
+from ranking import add_file, ranked_files, ranked_folders
 
 
 REVIEW_THRESHOLD_BYTES = 1_000_000
@@ -174,19 +175,22 @@ def scan_messages_storage(root):
         index['records_without_known_size'] += not size
         server_id = record['server_id']
         if server_id:
-            candidate = (size, present, bool(record['linked']), catalog_kind(path, record['mime_type']))
+            candidate = (size, present, bool(record['linked']), catalog_kind(path, record['mime_type']), record['filename'])
             previous = server_records.get(server_id)
             if previous is None or (present, bool(size), size) > (previous[1], bool(previous[0]), previous[0]):
                 server_records[server_id] = candidate
 
     nonlocal_review = []
-    cloud_videos = []
-    for size, present, linked, kind in server_records.values():
+    cloud_videos, cloud_files = [], []
+    for server_id, (size, present, linked, kind, filename) in server_records.items():
         index['server_referenced_records'] += 1
         index['server_referenced_logical_bytes'] += size
         index['server_records_without_known_size'] += not size
         if size >= REVIEW_THRESHOLD_BYTES and kind == 'Video':
             cloud_videos.append(size)
+        if filename:
+            add_file(cloud_files, size, size, filename, 'Messages', 'Attachments', f'Messages:{server_id}',
+                     kind_hint=kind, residency='local_copy_found' if present else 'local_copy_unidentified')
         if not linked:
             index['server_unlinked_records'] += 1
             index['server_unlinked_logical_bytes'] += size
@@ -213,5 +217,7 @@ def scan_messages_storage(root):
                                            for size, kind in sorted(nonlocal_review, reverse=True)[:3]],
             'largest_cloud_videos': [{'bytes': size, 'category': 'Messages'}
                                      for size in sorted(cloud_videos, reverse=True)[:10]],
+            'largest_cloud_files': ranked_files(cloud_files),
+            'largest_cloud_folders': ranked_folders({('Messages', 'Attachments'): index['server_referenced_logical_bytes']}),
         },
     }
