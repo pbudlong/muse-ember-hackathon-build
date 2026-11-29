@@ -64,7 +64,7 @@ struct MakeRoomMedia {
     static func main() async throws {
         let args = Array(CommandLine.arguments.dropFirst())
         guard args.count >= 3 else {
-            throw MediaError(message: "Usage: makeroom-media package INPUT OUTPUT, benchmark INPUT OUTPUT, excerpt INPUT OUTPUT START_MS, or still INPUT OUTPUT TIME_MS")
+            throw MediaError(message: "Usage: makeroom-media package INPUT OUTPUT, benchmark INPUT OUTPUT, excerpt INPUT OUTPUT START_MS [END_MS], or still INPUT OUTPUT TIME_MS")
         }
         let asset = AVURLAsset(url: URL(fileURLWithPath: args[1]))
         let destination = URL(fileURLWithPath: args[2])
@@ -80,26 +80,27 @@ struct MakeRoomMedia {
             let input = try await benchmark(asset, timing: timing, at: destination)
             try output(BenchmarkTiming(source: timing, input: input))
         case "excerpt":
-            guard args.count == 4, let start = Int(args[3]),
-                  start > 0, start < timing.duration_ms,
+            let end = args.count == 5 ? Int(args[4]) : timing.duration_ms
+            guard (4...5).contains(args.count), let start = Int(args[3]), let end,
+                  start > 0, start < end, end <= timing.duration_ms,
                   let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality),
                   exporter.supportedFileTypes.contains(.mp4) else {
                 throw MediaError(message: "The timed excerpt could not be packaged.")
             }
             exporter.timeRange = CMTimeRange(
                 start: CMTime(value: Int64(start), timescale: 1_000),
-                end: CMTime(value: Int64(timing.duration_ms), timescale: 1_000)
+                end: CMTime(value: Int64(end), timescale: 1_000)
             )
             try await exporter.export(to: destination, as: .mp4)
             let excerpt = try await Timing(asset: AVURLAsset(url: destination))
-            let audioEnd = min(timing.duration_ms, timing.audio_start_ms + timing.audio_duration_ms)
-            guard abs(excerpt.duration_ms - (timing.duration_ms - start)) <= 60,
+            let audioEnd = min(end, timing.audio_start_ms + timing.audio_duration_ms)
+            guard abs(excerpt.duration_ms - (end - start)) <= 60,
                   abs(excerpt.video_start_ms) <= 60, abs(excerpt.audio_start_ms) <= 60,
                   abs(excerpt.video_duration_ms - excerpt.duration_ms) <= 60,
                   abs(excerpt.audio_duration_ms - (audioEnd - start)) <= 60 else {
-                throw MediaError(message: "The excerpt tracks differ from the expected \(timing.duration_ms - start) ms range: \(excerpt)")
+                throw MediaError(message: "The excerpt tracks differ from the expected \(end - start) ms range: \(excerpt)")
             }
-            try output(Excerpt(timing: excerpt, source_start_ms: start, source_end_ms: timing.duration_ms))
+            try output(Excerpt(timing: excerpt, source_start_ms: start, source_end_ms: end))
         case "still":
             guard args.count == 4, let milliseconds = Int(args[3]),
                   (0..<timing.duration_ms).contains(milliseconds) else {
