@@ -33,7 +33,7 @@ def file_date(seconds, kind, epoch=0):
 
 
 def add_file(heap, occupied, logical, path, source, location, identity=None, kind_hint=None, residency=None,
-             *, date=None, created_at=None, folder_root=None):
+             *, date=None, created_at=None, folder_root=None, preview_source=None):
     if occupied <= 0 or logical < REVIEW_BYTES:
         return
     if len(heap) == RANK_LIMIT and occupied <= heap[0][0]:
@@ -57,6 +57,7 @@ def add_file(heap, occupied, logical, path, source, location, identity=None, kin
         'source': source, 'macrodirectory': location, 'kind': kind, 'subtype': subtype,
         'format': extension, 'residency': residency, 'date': date,
         'created_at': created_at, 'relative_folder': folder,
+        '_preview_source': preview_source,
     }
     entry = (occupied, file_id, row)
     if len(heap) < RANK_LIMIT:

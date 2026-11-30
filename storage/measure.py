@@ -190,7 +190,9 @@ def mac_inventory(home):
                                     folder_root = home / location
                             add_file(files, allocated, info.st_size, entry.path, source, location,
                                      date=file_date(info.st_mtime, 'modified'),
-                                     created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=folder_root)
+                                     created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=folder_root,
+                                     preview_source={'path': entry.path} if Path(entry.path).suffix.casefold() == '.pdf'
+                                     or (source == 'Photos' and Path(entry.path).suffix.casefold() in VIDEO_EXTENSIONS) else None)
                         if info.st_size >= REVIEW_BYTES and allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
                             suffix = os.path.splitext(entry.name)[1].lower()
                             if suffix in VIDEO_EXTENSIONS and is_local(info):
@@ -260,7 +262,7 @@ def photo_inventory(home):
             WHERE r.ZASSET = a.Z_PK AND r.ZDATASTORESUBTYPE = 1 AND r.ZRESOURCETYPE = a.ZKIND
               AND r.ZDATALENGTH = attrs.ZORIGINALFILESIZE AND r.ZTRASHEDSTATE = 0
               AND r.ZREMOTEAVAILABILITY = 1
-        ) AND m.ZCLOUDLOCALSTATE = 3 AS remote_original, {asset_date}
+        ) AND m.ZCLOUDLOCALSTATE = 3 AS remote_original, {asset_date}, {asset_uuid}, {asset_directory}
         FROM ZASSET a
         LEFT JOIN ZADDITIONALASSETATTRIBUTES attrs ON attrs.ZASSET = a.Z_PK
         LEFT JOIN ZCLOUDMASTER m ON m.Z_PK = a.ZMASTER
@@ -271,7 +273,11 @@ def photo_inventory(home):
         database.execute("PRAGMA query_only=ON")
         photo_columns = {column[1].upper() for column in database.execute("PRAGMA table_info(ZASSET)")}
         asset_date = "a.ZDATECREATED" if "ZDATECREATED" in photo_columns else "NULL"
-        for kind, size, asset_id, filename, remote, captured in database.execute(query.format(asset_date=asset_date)):
+        asset_uuid = "a.ZUUID" if "ZUUID" in photo_columns else "NULL"
+        asset_directory = "a.ZDIRECTORY" if "ZDIRECTORY" in photo_columns else "NULL"
+        for kind, size, asset_id, filename, remote, captured, uuid, folder in database.execute(
+            query.format(asset_date=asset_date, asset_uuid=asset_uuid, asset_directory=asset_directory)
+        ):
             totals["records"] += 1
             if type(size) is not int or size <= 0:
                 totals["unknown_size"] += 1
@@ -279,10 +285,20 @@ def photo_inventory(home):
                 totals["remote_original_bytes"] += size
                 totals["remote_originals"] += 1
                 if filename:
+                    origin = None
+                    if kind == 1:
+                        origin = {"photos_uuid": uuid}
+                        if uuid and re.fullmatch(r"[0-9a-fA-F-]{36}", uuid):
+                            original_dir = libraries[0] / "originals"
+                            suffix = Path(filename).suffix
+                            paths = [original_dir / uuid[0] / (uuid + suffix)]
+                            if folder and Path(folder).name == folder and Path(filename).name == filename:
+                                paths.append(original_dir / folder / filename)
+                            origin["local_candidates"] = paths
                     add_file(files, size, size, filename, "Photos", "Photos Library", f"Photos:{asset_id}",
                              kind_hint="Video" if kind == 1 else "Photos and Images",
                              date=file_date(captured, 'captured', APPLE_EPOCH),
-                             created_at=file_timestamp(captured, APPLE_EPOCH))
+                             created_at=file_timestamp(captured, APPLE_EPOCH), preview_source=origin)
                 if kind == 1 and size >= REVIEW_BYTES:
                     add_video(videos, size, size, "Photos", None)
             else:
@@ -315,12 +331,16 @@ def safe_measure(function, *args):
         return {"available": False}
 
 
-def match_installer_names(measured, home):
+def match_installer_names(measured, home, history_path=Path("/Library/Receipts/InstallHistory.plist")):
     rows = [*measured["mac"].get("largest_files", []), *measured["drive"].get("largest_files", []),
             *measured["messages"].get("review", {}).get("largest_cloud_files", [])]
     installers = [row for row in rows if row["format"] == "dmg"]
     if not installers:
         return
+    def candidates(name):
+        pattern = re.escape(name.casefold()) + r"(?:$|[-_ .](?:v?\d|latest|installer|arm64|x64).*)"
+        return [row for row in installers if re.match(pattern, Path(row["name"]).stem.casefold())]
+
     for folder, display in ((Path("/Applications"), "/Applications"), (home / "Applications", "~/Applications")):
         try:
             apps = sorted(folder.glob("*.app"))
@@ -329,10 +349,7 @@ def match_installer_names(measured, home):
         for app in apps:
             if app.is_symlink() or not app.is_dir():
                 continue
-            app_name = app.stem.casefold()
-            matches = [row for row in installers
-                       if re.match(re.escape(app_name) + r"(?:$|[-_ .](?:v?\d|latest|installer|arm64|x64).*)",
-                                   Path(row["name"]).stem.casefold())]
+            matches = candidates(app.stem)
             if not matches:
                 continue
             try:
@@ -347,9 +364,33 @@ def match_installer_names(measured, home):
                          "version": info.get("CFBundleShortVersionString")}
             for row in matches:
                 row.setdefault("installed_app_candidates", []).append(candidate)
+    try:
+        with history_path.open("rb") as history:
+            records = plistlib.load(history)
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return
+    if not isinstance(records, list):
+        return
+    for receipt in reversed(records):
+        if not isinstance(receipt, dict) or not isinstance(receipt.get("displayName"), str):
+            continue
+        date = receipt.get("date")
+        if not isinstance(date, datetime):
+            continue
+        packages = receipt.get("packageIdentifiers")
+        package_ids = [package for package in packages if isinstance(package, str)][:8] if isinstance(packages, list) else []
+        for row in candidates(receipt["displayName"]):
+            matches = row.setdefault("app_install_history", [])
+            if len(matches) >= 3:
+                continue
+            matches.append({
+                "name": receipt["displayName"], "installed_at": date.replace(tzinfo=timezone.utc).isoformat(),
+                "version": receipt.get("displayVersion"),
+                "package_ids": package_ids,
+            })
 
 
-def assess(on_progress=None):
+def assess(on_progress=None, preview_sources=None):
     home = Path.home()
     started = now()
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -367,6 +408,26 @@ def assess(on_progress=None):
                 on_progress({key: "measured" if result["available"] else "unavailable"
                              for key, result in measured.items()})
     match_installer_names(measured, home)
+    rows = [*measured["mac"].get("largest_files", []), *measured["drive"].get("largest_files", []),
+            *measured["photos"].get("largest_files", []),
+            *measured["messages"].get("review", {}).get("largest_cloud_files", [])]
+    for row in rows:
+        origin = row.pop("_preview_source", None)
+        if origin and preview_sources is not None:
+            candidates = origin.pop("local_candidates", [])
+            if "path" in origin:
+                candidates.append(Path(origin.pop("path")))
+            for path in candidates:
+                try:
+                    info = path.lstat()
+                    if stat.S_ISREG(info.st_mode) and is_local(info) and info.st_size == row["logical_bytes"]:
+                        origin["path"] = str(path)
+                        origin["file_identity"] = (info.st_dev, info.st_ino, info.st_mtime_ns)
+                        break
+                except OSError:
+                    continue
+            if origin.get("path") or origin.get("photos_uuid"):
+                preview_sources[row["id"]] = {**origin, "bytes": row["logical_bytes"], "format": row["format"]}
     return {"started_at": started, "finished_at": now(), **measured}
 
 

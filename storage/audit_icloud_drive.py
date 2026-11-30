@@ -121,7 +121,8 @@ def audit_icloud_drive(home):
         if verified:
             add_file(cloud_files, logical, logical, path, 'iCloud Drive', group, residency=state,
                      date=file_date(info.st_mtime, 'modified'),
-                     created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=roots[location])
+                     created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=roots[location],
+                     preview_source={'path': str(path)} if path.suffix.casefold() == '.pdf' else None)
             if path.suffix.lower() in VIDEO_EXTENSIONS and len(cloud_videos) < 10:
                 cloud_videos.append({'bytes': logical, 'category': 'iCloud Drive', 'format': path.suffix.lower()[1:]})
         if len(largest[state]) < 3:

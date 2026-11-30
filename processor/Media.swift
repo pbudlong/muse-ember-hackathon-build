@@ -1,7 +1,10 @@
 import AVFoundation
+import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
+import PDFKit
+import Photos
 import UniformTypeIdentifiers
 
 struct MediaError: LocalizedError {
@@ -66,8 +69,33 @@ struct MakeRoomMedia {
         guard args.count >= 3 else {
             throw MediaError(message: "Usage: makeroom-media package INPUT OUTPUT, benchmark INPUT OUTPUT, excerpt INPUT OUTPUT START_MS [END_MS], or still INPUT OUTPUT TIME_MS")
         }
-        let asset = AVURLAsset(url: URL(fileURLWithPath: args[1]))
+        let source = URL(fileURLWithPath: args[1])
         let destination = URL(fileURLWithPath: args[2])
+        if args[0] == "pdf-pages" {
+            guard let document = PDFDocument(url: source), !document.isLocked, document.pageCount > 0
+            else { throw MediaError(message: "Could not inspect the selected PDF.") }
+            try output(["source_pdf_pages": document.pageCount])
+            return
+        }
+        if args[0] == "page" {
+            guard args.count == 4, let pageNumber = Int(args[3]), pageNumber >= 1,
+                  let document = PDFDocument(url: source), !document.isLocked,
+                  let page = document.page(at: pageNumber - 1),
+                  let data = page.thumbnail(of: CGSize(width: 1500, height: 1700), for: .cropBox).tiffRepresentation,
+                  let jpeg = NSBitmapImageRep(data: data)?.representation(using: .jpeg, properties: [.compressionFactor: 0.88])
+            else { throw MediaError(message: "Could not render the selected PDF page.") }
+            try jpeg.write(to: destination)
+            return
+        }
+        if args[0] == "preview" || args[0] == "photos-preview" {
+            guard args.count == 5, ["whole", "sample"].contains(args[4]) else {
+                throw MediaError(message: "Provide a frame output path and a whole or sample mode.")
+            }
+            let asset = args[0] == "preview" ? AVURLAsset(url: source) : try await photosVideo(args[1])
+            try await previewVideo(asset, clip: destination, image: URL(fileURLWithPath: args[3]), whole: args[4] == "whole")
+            return
+        }
+        let asset = AVURLAsset(url: source)
         let timing = try await Timing(asset: asset)
         switch args[0] {
         case "package":
@@ -106,24 +134,83 @@ struct MakeRoomMedia {
                   (0..<timing.duration_ms).contains(milliseconds) else {
                 throw MediaError(message: "The requested frame lies outside the source timeline.")
             }
-            let generator = AVAssetImageGenerator(asset: asset)
-            generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 768, height: 768)
-            let tolerance = CMTime(value: 45, timescale: 1_000)
-            generator.requestedTimeToleranceBefore = tolerance
-            generator.requestedTimeToleranceAfter = tolerance
-            let frame = try await generator.image(at: CMTime(value: Int64(milliseconds), timescale: 1_000))
-            guard let image = CGImageDestinationCreateWithURL(destination as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
-                throw MediaError(message: "Could not open the still file.")
-            }
-            CGImageDestinationAddImage(image, frame.image, nil)
-            guard CGImageDestinationFinalize(image) else {
-                throw MediaError(message: "Could not write the source still.")
-            }
-            try output(Frame(frame_ms: Timing.milliseconds(frame.actualTime)))
+            try output(Frame(frame_ms: try await still(asset, at: destination, milliseconds: milliseconds)))
         default:
             throw MediaError(message: "Unknown media operation.")
         }
+    }
+
+    static func photosVideo(_ uuid: String) async throws -> AVAsset {
+        let permission = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        guard UUID(uuidString: uuid) != nil, permission == .authorized || permission == .limited,
+              let asset = PHAsset.fetchAssets(withLocalIdentifiers: [uuid + "/L0/001"], options: nil).firstObject,
+              asset.mediaType == .video, asset.localIdentifier.split(separator: "/").first == Substring(uuid)
+        else { throw MediaError(message: "The exact Photos video is unavailable with existing permissions.") }
+        let options = PHVideoRequestOptions()
+        options.version = .original
+        options.isNetworkAccessAllowed = false
+        return try await withCheckedThrowingContinuation { continuation in
+            PHImageManager.default().requestAVAsset(forVideo: asset, options: options) { video, _, _ in
+                if let video {
+                    continuation.resume(returning: video)
+                } else {
+                    continuation.resume(throwing: MediaError(message: "The original video is unavailable locally."))
+                }
+            }
+        }
+    }
+
+    static func previewVideo(_ asset: AVAsset, clip: URL, image: URL, whole: Bool) async throws {
+        let duration = try await asset.load(.duration).seconds
+        guard duration.isFinite, duration > 0, duration <= 86_400 else {
+            throw MediaError(message: "Invalid source video duration.")
+        }
+        let count = whole ? duration : min(duration, 20)
+        let maxBytes: Int64 = 16 * 1024 * 1024
+        if let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset640x480),
+           exporter.supportedFileTypes.contains(.mp4) {
+            exporter.metadata = []
+            exporter.fileLengthLimit = maxBytes
+            exporter.timeRange = CMTimeRange(start: .zero, duration: CMTime(seconds: count, preferredTimescale: 600))
+            do {
+                let hasAudio = try await !asset.loadTracks(withMediaType: .audio).isEmpty
+                try await exporter.export(to: clip, as: .mp4)
+                let result = AVURLAsset(url: clip)
+                let hasExportedAudio = try await !result.loadTracks(withMediaType: .audio).isEmpty
+                let elapsed = try await result.load(.duration).seconds
+                let bytes = try clip.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                if abs(elapsed - count) <= 0.20, hasAudio == hasExportedAudio, bytes > 0, bytes <= maxBytes {
+                    if count == duration {
+                        try output(["full_video_export": true])
+                    } else {
+                        try output(["excerpt_start_ms": 0])
+                    }
+                    return
+                }
+            } catch {
+                // A source frame still provides bounded visual evidence if video export fails.
+            }
+            try? FileManager.default.removeItem(at: clip)
+        }
+        if whole { throw MediaError(message: "The whole timeline could not fit within the preview limit.") }
+        let frame = try await still(asset, at: image, milliseconds: Int(min(duration / 2, 5) * 1000))
+        try output(["video_frame_ms": frame])
+    }
+
+    static func still(_ asset: AVAsset, at destination: URL, milliseconds: Int) async throws -> Int {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 768, height: 768)
+        let tolerance = CMTime(value: 45, timescale: 1_000)
+        generator.requestedTimeToleranceBefore = tolerance
+        generator.requestedTimeToleranceAfter = tolerance
+        let frame = try await generator.image(at: CMTime(value: Int64(milliseconds), timescale: 1_000))
+        guard let image = CGImageDestinationCreateWithURL(destination as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
+            throw MediaError(message: "Could not open the still file.")
+        }
+        CGImageDestinationAddImage(image, frame.image, nil)
+        guard CGImageDestinationFinalize(image) else { throw MediaError(message: "Could not write the source still.") }
+        return Timing.milliseconds(frame.actualTime)
     }
 
     static func package(_ asset: AVURLAsset, at destination: URL) async throws {

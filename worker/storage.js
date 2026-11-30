@@ -1,4 +1,4 @@
-import { fileEvidenceSupported } from './file-evidence.js';
+import { claimPreview, evidenceView, fileEvidenceSupported } from './file-evidence.js';
 
 const LIFETIME = 30 * 60_000;
 const LEASE = 10 * 60_000;
@@ -31,6 +31,7 @@ const APPROVAL_WORDING = [
   'It uses me, Muse, to run a read-only scan of your Mac and iCloud. MakeRoom can’t delete or modify your files. It sends recommendations back to me. If you decide to make a change, I can carry it out within the permissions you’ve already granted or approve here.',
   'Once you approve, I’ll show how much space MakeRoom can account for. Under Your Mac I’ll check approved folders. In iCloud I’ll check Drive, Photos and Messages.',
   'I’ll show the largest files and folders first, with each file’s location and date. I’ll send the largest files I can review to Meta’s AI service so you can see what’s inside and why they might be worth keeping. You can ask me to analyze any file I haven’t already reviewed.',
+  'If I can’t open an approved Photos video or large PDF directly, MakeRoom’s paired Mac helper can prepare a small read-only preview for me.',
   'May I start the read-only scan and prepare those previews?',
 ].join('\n\n');
 const STORAGE_GUIDANCE = {
@@ -42,9 +43,9 @@ const STORAGE_GUIDANCE = {
   results_guidance: [
     'Open with result.storage_reply. Show its columns in order and its note immediately below the table. Convert byte values to decimal GB. Current Max is Apple’s reported capacity.',
     'Give Your Mac and iCloud separate sections. Within each, group entries from largest_folders under Folders or Collections using location_type and show display_name and size. Use Other storage for mixed system or app data groups. Put Apple Backups under Collections when its size exceeds 1 GB. For Desktop and Documents, use the supplied measurement_basis to explain the two totals for the same synced folder.',
-    'Use result.highlighted_preview_ids first. If an approved file cannot be retrieved, record the reason using reportStoragePreviewUnavailable, then try the next accessible ID in that view’s preview_candidates. Stop after two model submissions per view, including uploads attempted before encountering a model error. Refresh the assessment before presenting. A metadata scan gives size and location. A ready evidence record confirms an actual content review.',
-    'Render ranked search results independently under each destination, including any shared file under both. For each result show its numbered title, then a compact line with file size, creation date or labeled fallback, and location. Include an AI snippet and any page or time with its own file. Use review_row for the preview state and status message. Expand evidence.expanded with the same file in a native disclosure if available. In a text-only reply, invite “Details N” and fetch that file’s existing evidence. Shared files have the same result number. Show copy counts only for separate verified copies.',
-    'Treat disk images as Review until verified as installers for an app that is installed outside the disk image. Use the app’s bundle identity or trusted installer metadata, and retain any needed older installer or unique files. If confirmed, suggest removing the installer and name the installed app that survives. A filename match by itself is insufficient.',
+    'Use result.highlighted_preview_ids first. If an approved PDF or Photos video cannot be retrieved with native Muse access, call prepareBoundedStoragePreview for that same file, or report the issue using reportStoragePreviewUnavailable. When the result is awaiting_local, preparing, or analyzing, poll getSelectedStorageFileEvidence for that file before displaying the preview. For an unavailable file show the reason and try the next accessible ID in that view’s preview_candidates. Stop after two model submissions per view, including helper reviews and model errors. Refresh the assessment before presenting. A ready evidence record confirms an actual content review.',
+    'Render ranked search results independently under each destination, including any shared file under both. For each result show its numbered title, then a compact line with file size, creation date or labeled fallback, and location. Include an AI snippet and any page or time with its own file. Display evidence.preview.scope_label and any coverage_note. Expand evidence.expanded with the same file in a native disclosure if available. In a text-only reply, invite “Details N” and fetch that file’s existing evidence. Shared files have the same result number. Show copy counts only for separate verified copies.',
+    'For disk images, distinguish confirmed installer identity, currently installed app candidates, and dated app_install_history. An install receipt is historical evidence and does not establish removal. Use evaluateInstallerDiskImage after verifying the identity. If it is a cleanup candidate, offer to remove the installer only. Identify the surviving app when present. Ask if the owner wants a reinstall copy when that matters.',
     'When asked to review another listed file, start the review using existing access and say that the preview is being prepared.',
   ].join(' '),
   cleanup_guidance: 'After separately approved cleanup is complete, re-read Apple’s used space for both destinations. Call summarizeAppleSpaceSaved with pre-cleanup and refreshed Apple readings. Show only the Apple totals and space saved in the cleanup table. If a reading is pending, say so. Report any increase as more space used.',
@@ -157,6 +158,11 @@ function fileRanks(rows) {
       installed_app_candidates: row.format === 'dmg' ? list(row.installed_app_candidates).slice(0, 3)
         .filter(item => item && plain(item.bundle_id) && plain(item.path)).map(item => ({
           name: plain(item.name), bundle_id: plain(item.bundle_id), path: plain(item.path), version: plain(item.version) || null,
+        })) : [],
+      app_install_history: row.format === 'dmg' ? list(row.app_install_history).slice(0, 3)
+        .filter(item => item && plain(item.name) && isoTime(item.installed_at)).map(item => ({
+          name: plain(item.name), installed_at: isoTime(item.installed_at), version: plain(item.version) || null,
+          package_ids: list(item.package_ids).slice(0, 8).map(plain).filter(Boolean),
         })) : [],
       evidence: { status: fileEvidenceSupported(row) ? 'not_reviewed' : 'unsupported' },
     }));
@@ -332,7 +338,7 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
     if (result && (result.my_mac.largest_files?.length || result.icloud.largest_files?.length)) {
       const { results } = await env.DB.prepare('SELECT file_id, status, result FROM storage_file_evidence WHERE assessment_id=?')
         .bind(assessment[1]).all();
-      const evidence = new Map(results.map(row => [row.file_id, row.result ? JSON.parse(row.result) : { status: row.status }]));
+      const evidence = new Map(results.map(row => [row.file_id, evidenceView(row)]));
       const highlights = new Set(result.highlighted_preview_ids ?? []);
       const resultNumbers = new Map();
       for (const file of [...(result.my_mac.largest_files ?? []), ...(result.icloud.largest_files ?? [])]) {
@@ -345,7 +351,7 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
           status: file.evidence.status,
           snippet: file.evidence.preview?.summary ?? file.evidence.message ?? null,
           detail_reply: `Details ${resultNumbers.get(file.id)}`,
-          installer: file.format === 'dmg' ? 'Verify installed app' : null,
+          installer: file.format === 'dmg' ? 'Verify installer and associated app' : null,
         };
       }
     }
@@ -355,6 +361,10 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
   }
   if (!post || !path.startsWith('/storage-worker/')) throw new Problem(404, 'Storage assessment route unavailable.');
   authorize(request, env.MAKEROOM_STORAGE_TOKEN);
+  if (path === '/storage-worker/preview/claim') {
+    const { assessments } = await body(request, 2048);
+    return json({ job: await claimPreview(env, assessments) });
+  }
   if (path === '/storage-worker/claim') {
     const worker = await body(request);
     if (worker.mac_scope !== MAC_SCOPE || worker.inventory_version !== 2) {
