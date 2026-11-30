@@ -16,6 +16,14 @@ from processor.run import compile_media_tool
 MAX_SOURCE_BYTES = 16 * 1024 * 1024
 
 
+def read_whole(path, expected_bytes):
+    with path.open("rb") as original:
+        content = original.read(MAX_SOURCE_BYTES + 1)
+    if len(content) != expected_bytes:
+        raise ValueError("The approved file size changed.")
+    return content
+
+
 def prepare_preview(source):
     if not source:
         return {"reason": "not_local"}
@@ -46,15 +54,15 @@ def prepare_preview(source):
                     metadata = subprocess.check_output([tool, "pdf-pages", path, image], stderr=subprocess.DEVNULL, timeout=15)
                     flags = json.loads(metadata)
                     if flags["source_pdf_pages"] <= 50:
-                        return {**flags, "source_base64": base64.b64encode(path.read_bytes()).decode("ascii")}
+                        raw = read_whole(path, source["bytes"])
+                        return {**flags, "source_base64": base64.b64encode(raw).decode("ascii")}
                 subprocess.run([tool, "page", path, image, "1"], capture_output=True, check=True, timeout=35)
                 flags = {"excerpt_first_page": 1}
             else:
                 mode = "preview" if path else "photos-preview"
                 if path and path.suffix.casefold() == ".mp4" and source["bytes"] <= MAX_SOURCE_BYTES:
-                    with path.open("rb") as original:
-                        raw = original.read(MAX_SOURCE_BYTES + 1)
-                    if len(raw) == source["bytes"] and raw[4:8] == b"ftyp" and raw[8:12] != b"qt  ":
+                    raw = read_whole(path, source["bytes"])
+                    if raw[4:8] == b"ftyp" and raw[8:12] != b"qt  ":
                         return {"source_base64": base64.b64encode(raw).decode("ascii")}
                 command = [tool, mode, path or source["photos_uuid"], clip, image]
                 try:

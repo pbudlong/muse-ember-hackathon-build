@@ -38,6 +38,7 @@ const STORAGE_GUIDANCE = {
   recommended_approval_wording: APPROVAL_WORDING,
   approval_required: true,
   taxonomy_order: ['Storage view', 'Source', 'Macrodirectory', 'Kind', 'Subtype', 'File format', 'File'],
+  partial_preview_label: 'Partial preview',
   storage_table: STORAGE_TABLE,
   cleanup_table: CLEANUP_TABLE,
   results_guidance: [
