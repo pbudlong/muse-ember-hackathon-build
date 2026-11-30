@@ -11,6 +11,7 @@ MakeRoom helps people free space on their Mac and in iCloud while preserving fil
 - **Verified in Muse for Mac** are a fresh storage assessment within ±10% for both destinations on one test Mac, and a native upload and corrected Birthday evidence card. WhatsApp routing and broader media review are separate milestones.
 - **Ember credits** at `/admin` show the day’s MakeRoom Ember spend in Pacific time and the amount remaining out of the $10 project budget. Estimates use the usage returned by Ember. Older ledger entries contribute to the total when they have an estimate; tracking by day starts with this release.
 - **Reply format** is available at `GET /storage-guide`. The assessment response includes `result.storage_reply` for the Apple, MakeRoom and Current Max columns. Ready previews live at each ranked file’s `evidence.preview` and `evidence.expanded`. After cleanup, `POST /storage-cleanup-summary` calculates measured savings per destination using only Apple’s before and after readings.
+- **Ranked results** distinguish Finder folders from app collections and grouped storage. Each file has a stable result number, a preview state and an expandable evidence payload. Muse can report why a source preview was unavailable and try the next accessible approved candidate. Photos use whole-image JPEG or PNG exports. Disk image rows can show installed app metadata as a candidate for verification before Muse suggests cleanup.
 
 ## Run the prototype
 

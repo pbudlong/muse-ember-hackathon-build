@@ -500,7 +500,7 @@ function contract(origin) {
     'application/json': { schema: object({ source_base64: { type: 'string', format: 'byte' } }) },
   } };
   return {
-    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.6' }, servers: [{ url: origin }],
+    openapi: '3.0.3', info: { title: 'MakeRoom', version: '0.3.7' }, servers: [{ url: origin }],
     components: { securitySchemes: {
       SitesAccess: { type: 'apiKey', name: 'OAI-Sites-Authorization', in: 'header',
         description: 'Enter the complete Bearer value in the secure credential form.' },

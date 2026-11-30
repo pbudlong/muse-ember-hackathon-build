@@ -11,6 +11,12 @@ const PREVIEWS_PER_VIEW = 2;
 const FILE_DATE_KINDS = ['modified', 'captured', 'added'];
 const FOLDER_THRESHOLD_BYTES = 1_000_000_000;
 const STORAGE_VIEWS = { my_mac: 'Your Mac', icloud: 'iCloud' };
+const LOCATION_LABELS = {
+  'Home Library': 'App data and settings (your Library)',
+  Library: 'Shared Library',
+  'Synced Desktop': 'Desktop',
+  'Synced Documents': 'Documents',
+};
 const STORAGE_TABLE = {
   title: 'Here’s what’s taking up space',
   columns: ['Storage', 'Apple', 'MakeRoom', 'Current Max'],
@@ -35,9 +41,10 @@ const STORAGE_GUIDANCE = {
   cleanup_table: CLEANUP_TABLE,
   results_guidance: [
     'Open with result.storage_reply. Show its columns in order and its note immediately below the table. Convert byte values to decimal GB. Current Max is Apple’s reported capacity.',
-    'Under Your Mac and iCloud, show Collections and folders over 1 GB as names and sizes only. Include Apple’s Backups figure under iCloud when it exceeds 1 GB. Then show Largest files by file size. Use one row per file with its filename, creation date, location and size. If creation time is unavailable, label the actual fallback date (Modified, Captured or Added) or say the date is unavailable. Use source, macrodirectory and relative_folder for the location. Show a copy count next to the filename only for separate copies whose identity Muse verified. Keep the taxonomy available on request.',
-    'Before presenting highlighted recommendations, use native Muse access to review result.highlighted_preview_ids in order with reviewSelectedStorageFileWithEmber, then refresh this assessment. Show progress while the previews are prepared. If Muse cannot identify the source or get a valid input within the size limit, leave it in Review.',
-    'Show evidence.preview in or immediately below its file row and keep evidence.expanded with the same row in an inline disclosure where supported. In a text-only reply, show the preview inline and provide expanded details on request. Label a sample as a partial look at the source. Refer to AI previews in plain language.',
+    'Give Your Mac and iCloud separate sections. Within each, group entries from largest_folders under Folders or Collections using location_type and show display_name and size. Use Other storage for mixed system or app data groups. Put Apple Backups under Collections when its size exceeds 1 GB. For Desktop and Documents, use the supplied measurement_basis to explain the two totals for the same synced folder.',
+    'Use result.highlighted_preview_ids first. If an approved file cannot be retrieved, record the reason using reportStoragePreviewUnavailable, then try the next accessible ID in that view’s preview_candidates. Stop after two model submissions per view, including uploads attempted before encountering a model error. Refresh the assessment before presenting. A metadata scan gives size and location. A ready evidence record confirms an actual content review.',
+    'Render ranked search results independently under each destination, including any shared file under both. For each result show its numbered title, then a compact line with file size, creation date or labeled fallback, and location. Include an AI snippet and any page or time with its own file. Use review_row for the preview state and status message. Expand evidence.expanded with the same file in a native disclosure if available. In a text-only reply, invite “Details N” and fetch that file’s existing evidence. Shared files have the same result number. Show copy counts only for separate verified copies.',
+    'Treat disk images as Review until verified as installers for an app that is installed outside the disk image. Use the app’s bundle identity or trusted installer metadata, and retain any needed older installer or unique files. If confirmed, suggest removing the installer and name the installed app that survives. A filename match by itself is insufficient.',
     'When asked to review another listed file, start the review using existing access and say that the preview is being prepared.',
   ].join(' '),
   cleanup_guidance: 'After separately approved cleanup is complete, re-read Apple’s used space for both destinations. Call summarizeAppleSpaceSaved with pre-cleanup and refreshed Apple readings. Show only the Apple totals and space saved in the cleanup table. If a reading is pending, say so. Report any increase as more space used.',
@@ -147,15 +154,32 @@ function fileRanks(rows) {
       relative_folder: plain(row.relative_folder) || null, created_at: isoTime(row.created_at), date: rankedDate(row.date),
       kind: plain(row.kind), subtype: plain(row.subtype),
       format: plain(row.format) || null, residency: plain(row.residency) || null,
+      installed_app_candidates: row.format === 'dmg' ? list(row.installed_app_candidates).slice(0, 3)
+        .filter(item => item && plain(item.bundle_id) && plain(item.path)).map(item => ({
+          name: plain(item.name), bundle_id: plain(item.bundle_id), path: plain(item.path), version: plain(item.version) || null,
+        })) : [],
       evidence: { status: fileEvidenceSupported(row) ? 'not_reviewed' : 'unsupported' },
     }));
 }
 
-function folderRanks(rows) {
+function folderRanks(rows, view) {
   return rows.filter(row => row && RANKED_SOURCES.includes(row.source) && bytes(row.bytes) > FOLDER_THRESHOLD_BYTES
     && plain(row.name)).sort((a, b) => b.bytes - a.bytes)
-    .map(row => ({ name: plain(row.name), bytes: row.bytes, source: row.source,
-      macrodirectory: plain(row.macrodirectory) }));
+    .map(row => {
+      const name = plain(row.name);
+      const isGroup = ['Hidden home data', 'Messages data'].includes(name);
+      const locationType = isGroup ? 'other_storage' : ['Photos', 'Messages'].includes(row.source) ? 'collection' : 'folder';
+      const synced = name === 'Synced Desktop' || name === 'Synced Documents';
+      return {
+        name, bytes: row.bytes, source: row.source, macrodirectory: plain(row.macrodirectory),
+        display_name: row.source === 'Messages' && name === 'Attachments' ? 'Messages Attachments'
+          : Object.hasOwn(LOCATION_LABELS, name) ? LOCATION_LABELS[name] : name,
+        location_type: locationType,
+        synced_location: synced ? LOCATION_LABELS[name] : null,
+        path_hint: name === 'Home Library' ? '~/Library' : name === 'Library' ? '/Library' : null,
+        measurement_basis: view === 'my_mac' ? 'Space occupied on this Mac' : 'Space used in iCloud',
+      };
+    });
 }
 
 function highlightedPreviewIds(views) {
@@ -237,7 +261,8 @@ function summarize(observation, baseline, Problem) {
       },
       largest_videos: rank(mac.largest_videos, MAC_CATEGORIES),
       largest_files: macFiles,
-      largest_folders: folderRanks(list(mac.largest_folders)),
+      largest_folders: folderRanks(list(mac.largest_folders), 'my_mac'),
+      preview_candidates: baseline.preview_highlights ? macFiles.filter(fileEvidenceSupported).map(row => row.id) : [],
     },
     icloud: {
       ...comparison(cloudMeasured, baseline.icloud, cloudBackups),
@@ -266,7 +291,8 @@ function summarize(observation, baseline, Problem) {
         ...(messages.review?.largest_cloud_videos || [])], CLOUD_CATEGORIES),
       largest_files: cloudFiles,
       largest_folders: folderRanks([...list(drive.largest_folders), ...list(photos.largest_folders),
-        ...list(messages.review?.largest_cloud_folders)]),
+        ...list(messages.review?.largest_cloud_folders)], 'icloud'),
+      preview_candidates: baseline.preview_highlights ? cloudFiles.filter(fileEvidenceSupported).map(row => row.id) : [],
     },
     source_status: Object.fromEntries(SOURCES.map(source => [source, observation[source].available ? 'measured' : 'unavailable'])),
   };
@@ -308,10 +334,19 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
         .bind(assessment[1]).all();
       const evidence = new Map(results.map(row => [row.file_id, row.result ? JSON.parse(row.result) : { status: row.status }]));
       const highlights = new Set(result.highlighted_preview_ids ?? []);
+      const resultNumbers = new Map();
       for (const file of [...(result.my_mac.largest_files ?? []), ...(result.icloud.largest_files ?? [])]) {
         file.highlighted_preview = highlights.has(file.id);
         if (evidence.has(file.id)) file.evidence = evidence.get(file.id);
         else if (file.highlighted_preview) file.evidence = { status: 'preview_queued' };
+        if (!resultNumbers.has(file.id)) resultNumbers.set(file.id, resultNumbers.size + 1);
+        file.review_row = {
+          number: resultNumbers.get(file.id),
+          status: file.evidence.status,
+          snippet: file.evidence.preview?.summary ?? file.evidence.message ?? null,
+          detail_reply: `Details ${resultNumbers.get(file.id)}`,
+          installer: file.format === 'dmg' ? 'Verify installed app' : null,
+        };
       }
     }
     return json({ assessment_id: assessment[1], status: job.status,
@@ -384,7 +419,7 @@ export function storageContract(response) {
     } },
     '/storage-assessments/{assessment_id}': { get: {
       operationId: 'getStorageAssessment', summary: 'Read storage totals and actual ranked files and folders',
-      description: 'Poll the returned ID. Use result.storage_reply for the compact table of Apple and MakeRoom used space and Apple’s Current Max. Under each storage view, show collections and folders over 1 GB and then the largest files, with filename, creation date when available, location, and size on one line. For queued highlighted IDs, run the review action and refresh; display its preview with the file and expanded evidence below it. Follow getStorageAssessmentGuidance for copy counts and incomplete dates, totals or previews.',
+      description: 'Poll the returned ID. Show result.storage_reply and separate Your Mac and iCloud results, using location_type for Folders, Collections and Other storage. Use review_row to present one numbered result per ranked file with its location, date, size, and preview state. Follow getStorageAssessmentGuidance for preview fallback, installer verification, and rendering expanded details.',
       parameters: [{ name: 'assessment_id', in: 'path', required: true, schema: { type: 'string' } }],
       responses: { 200: response },
     } },

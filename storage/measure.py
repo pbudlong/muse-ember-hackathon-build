@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import sqlite3
 import stat
 import subprocess
@@ -314,6 +315,40 @@ def safe_measure(function, *args):
         return {"available": False}
 
 
+def match_installer_names(measured, home):
+    rows = [*measured["mac"].get("largest_files", []), *measured["drive"].get("largest_files", []),
+            *measured["messages"].get("review", {}).get("largest_cloud_files", [])]
+    installers = [row for row in rows if row["format"] == "dmg"]
+    if not installers:
+        return
+    for folder, display in ((Path("/Applications"), "/Applications"), (home / "Applications", "~/Applications")):
+        try:
+            apps = sorted(folder.glob("*.app"))
+        except OSError:
+            continue
+        for app in apps:
+            if app.is_symlink() or not app.is_dir():
+                continue
+            app_name = app.stem.casefold()
+            matches = [row for row in installers
+                       if re.match(re.escape(app_name) + r"(?:$|[-_ .](?:v?\d|latest|installer|arm64|x64).*)",
+                                   Path(row["name"]).stem.casefold())]
+            if not matches:
+                continue
+            try:
+                with (app / "Contents" / "Info.plist").open("rb") as receipt:
+                    info = plistlib.load(receipt)
+                bundle_id = info["CFBundleIdentifier"]
+                if not isinstance(bundle_id, str) or not bundle_id:
+                    continue
+            except (OSError, KeyError, TypeError, ValueError, plistlib.InvalidFileException):
+                continue
+            candidate = {"name": app.stem, "bundle_id": bundle_id, "path": f"{display}/{app.name}",
+                         "version": info.get("CFBundleShortVersionString")}
+            for row in matches:
+                row.setdefault("installed_app_candidates", []).append(candidate)
+
+
 def assess(on_progress=None):
     home = Path.home()
     started = now()
@@ -331,7 +366,8 @@ def assess(on_progress=None):
             if on_progress:
                 on_progress({key: "measured" if result["available"] else "unavailable"
                              for key, result in measured.items()})
-        return {"started_at": started, "finished_at": now(), **measured}
+    match_installer_names(measured, home)
+    return {"started_at": started, "finished_at": now(), **measured}
 
 
 if __name__ == "__main__":
