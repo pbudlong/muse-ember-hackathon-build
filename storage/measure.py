@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 
 from audit_icloud_drive import audit_icloud_drive
 from file_metadata import is_local
-from ranking import APPLE_EPOCH, REVIEW_BYTES, add_file, file_date, ranked_files, ranked_folders
+from ranking import APPLE_EPOCH, REVIEW_BYTES, add_file, file_date, file_timestamp, ranked_files, ranked_folders
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots
 from read_messages_storage import scan_messages_storage
 
@@ -188,7 +188,8 @@ def mac_inventory(home):
                                 if label == 'Home' and location != 'Home':
                                     folder_root = home / location
                             add_file(files, allocated, info.st_size, entry.path, source, location,
-                                     date=file_date(info.st_mtime, 'modified'), folder_root=folder_root)
+                                     date=file_date(info.st_mtime, 'modified'),
+                                     created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=folder_root)
                         if info.st_size >= REVIEW_BYTES and allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
                             suffix = os.path.splitext(entry.name)[1].lower()
                             if suffix in VIDEO_EXTENSIONS and is_local(info):
@@ -279,7 +280,8 @@ def photo_inventory(home):
                 if filename:
                     add_file(files, size, size, filename, "Photos", "Photos Library", f"Photos:{asset_id}",
                              kind_hint="Video" if kind == 1 else "Photos and Images",
-                             date=file_date(captured, 'captured', APPLE_EPOCH))
+                             date=file_date(captured, 'captured', APPLE_EPOCH),
+                             created_at=file_timestamp(captured, APPLE_EPOCH))
                 if kind == 1 and size >= REVIEW_BYTES:
                     add_video(videos, size, size, "Photos", None)
             else:

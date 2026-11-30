@@ -10,6 +10,7 @@ from file_metadata import classify
 
 RANK_LIMIT = 10
 REVIEW_BYTES = 1_000_000
+FOLDER_THRESHOLD_BYTES = 1_000_000_000
 APPLE_EPOCH = 978_307_200
 
 
@@ -17,18 +18,22 @@ def display_name(name):
     return ''.join(character for character in name if category(character) not in ('Cc', 'Cf'))[:255]
 
 
-def file_date(seconds, kind, epoch=0):
+def file_timestamp(seconds, epoch=0):
     if type(seconds) not in (int, float) or not seconds:
         return None
     try:
         at = datetime.fromtimestamp(seconds + epoch, timezone.utc)
     except (ValueError, OverflowError, OSError):
         return None
-    return {'at': at.isoformat(timespec='seconds'), 'kind': kind}
+    return at.isoformat(timespec='seconds')
+
+def file_date(seconds, kind, epoch=0):
+    at = file_timestamp(seconds, epoch)
+    return {'at': at, 'kind': kind} if at else None
 
 
 def add_file(heap, occupied, logical, path, source, location, identity=None, kind_hint=None, residency=None,
-             *, date=None, folder_root=None):
+             *, date=None, created_at=None, folder_root=None):
     if occupied <= 0 or logical < REVIEW_BYTES:
         return
     if len(heap) == RANK_LIMIT and occupied <= heap[0][0]:
@@ -50,7 +55,8 @@ def add_file(heap, occupied, logical, path, source, location, identity=None, kin
     row = {
         'id': file_id, 'name': name, 'bytes': occupied, 'logical_bytes': logical,
         'source': source, 'macrodirectory': location, 'kind': kind, 'subtype': subtype,
-        'format': extension, 'residency': residency, 'date': date, 'relative_folder': folder,
+        'format': extension, 'residency': residency, 'date': date,
+        'created_at': created_at, 'relative_folder': folder,
     }
     entry = (occupied, file_id, row)
     if len(heap) < RANK_LIMIT:
@@ -67,5 +73,5 @@ def ranked_folders(totals):
     return [
         {'source': source, 'macrodirectory': location, 'name': location, 'bytes': occupied}
         for (source, location), occupied in sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))
-        if occupied > 0
-    ][:RANK_LIMIT]
+        if occupied > FOLDER_THRESHOLD_BYTES
+    ]

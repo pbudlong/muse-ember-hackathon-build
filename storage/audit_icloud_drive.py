@@ -6,7 +6,7 @@ from pathlib import Path
 import stat
 
 from file_metadata import classify
-from ranking import add_file, file_date, ranked_files, ranked_folders
+from ranking import add_file, file_date, file_timestamp, ranked_files, ranked_folders
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots, foundation_statuses, is_local
 
 
@@ -120,7 +120,8 @@ def audit_icloud_drive(home):
         review_count += 1
         if verified:
             add_file(cloud_files, logical, logical, path, 'iCloud Drive', group, residency=state,
-                     date=file_date(info.st_mtime, 'modified'), folder_root=roots[location])
+                     date=file_date(info.st_mtime, 'modified'),
+                     created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=roots[location])
             if path.suffix.lower() in VIDEO_EXTENSIONS and len(cloud_videos) < 10:
                 cloud_videos.append({'bytes': logical, 'category': 'iCloud Drive', 'format': path.suffix.lower()[1:]})
         if len(largest[state]) < 3:

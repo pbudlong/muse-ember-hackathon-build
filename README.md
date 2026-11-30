@@ -10,6 +10,7 @@ MakeRoom helps people free space on their Mac and in iCloud while preserving fil
 - **Evidence review** uses Muse for Mac to retrieve the approved synthetic Birthday recording. The private service verifies the original bytes. A media worker preserves the embedded audio and original timeline, then `muse-ember-1.0` supplies the quote, suggested time and reason to keep. The worker extracts the source JPEG. A single timed Ember recheck can resolve a timing mismatch.
 - **Verified in Muse for Mac** are a fresh storage assessment within ±10% for both destinations on one test Mac, and a native upload and corrected Birthday evidence card. WhatsApp routing and broader media review are separate milestones.
 - **Ember credits** at `/admin` show the day’s MakeRoom Ember spend in Pacific time and the amount remaining out of the $10 project budget. Estimates use the usage returned by Ember. Older ledger entries contribute to the total when they have an estimate; tracking by day starts with this release.
+- **Reply format** is available at `GET /storage-guide`. The assessment response includes `result.storage_reply` for the Apple, MakeRoom and Current Max columns. Ready previews live at each ranked file’s `evidence.preview` and `evidence.expanded`. After cleanup, `POST /storage-cleanup-summary` calculates measured savings per destination using only Apple’s before and after readings.
 
 ## Run the prototype
 

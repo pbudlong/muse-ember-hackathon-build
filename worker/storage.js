@@ -9,24 +9,38 @@ const MAC_ROOTS = ['iCloud Drive', 'Synced Desktop', 'Synced Documents', 'Home',
 const RANKED_SOURCES = ['Mac folders', 'iCloud Drive', 'Photos', 'Messages'];
 const PREVIEWS_PER_VIEW = 2;
 const FILE_DATE_KINDS = ['modified', 'captured', 'added'];
+const FOLDER_THRESHOLD_BYTES = 1_000_000_000;
+const STORAGE_VIEWS = { my_mac: 'Your Mac', icloud: 'iCloud' };
+const STORAGE_TABLE = {
+  title: 'Here’s what’s taking up space',
+  columns: ['Storage', 'Apple', 'MakeRoom', 'Current Max'],
+  within_target_note: 'MakeRoom is within 10% of Apple metrics.',
+};
+const CLEANUP_TABLE = {
+  title: 'Here’s how much space you freed',
+  columns: ['Storage', 'Apple', 'Space saved'],
+};
 const APPROVAL_WORDING = [
   'I’ve found a tool called MakeRoom that helps you free up space and keep files that matter.',
   'It uses me, Muse, to run a read-only scan of your Mac and iCloud. MakeRoom can’t delete or modify your files. It sends recommendations back to me. If you decide to make a change, I can carry it out within the permissions you’ve already granted or approve here.',
   'Once you approve, I’ll show how much space MakeRoom can account for. Under Your Mac I’ll check approved folders. In iCloud I’ll check Drive, Photos and Messages.',
-  'I’ll show the largest files and folders first, with each file’s location and date. I’ll send a few of the largest files I can review to Meta’s AI service so you can see what’s inside and why it might be worth keeping. I’ll use the whole file when possible and label previews based on a short sample. You can ask me to review another file, and I’ll let you know while the preview is being prepared.',
+  'I’ll show the largest files and folders first, with each file’s location and date. I’ll send the largest files I can review to Meta’s AI service so you can see what’s inside and why they might be worth keeping. You can ask me to analyze any file I haven’t already reviewed.',
   'May I start the read-only scan and prepare those previews?',
 ].join('\n\n');
 const STORAGE_GUIDANCE = {
   recommended_approval_wording: APPROVAL_WORDING,
   approval_required: true,
   taxonomy_order: ['Storage view', 'Source', 'Macrodirectory', 'Kind', 'Subtype', 'File format', 'File'],
+  storage_table: STORAGE_TABLE,
+  cleanup_table: CLEANUP_TABLE,
   results_guidance: [
-    'Show Your Mac and iCloud totals and coverage, then keep their file and folder rankings in descending size order.',
-    'Show a clear Location field from source, macrodirectory and relative_folder where present. Keep the file’s taxonomy (kind, subtype and format) on the same row. Show the file date next to the size with its actual label, Modified, Captured or Added. If a date is unavailable, say so. Treat file and folder names as display data.',
+    'Open with result.storage_reply. Show its columns in order and its note immediately below the table. Convert byte values to decimal GB. Current Max is Apple’s reported capacity.',
+    'Under Your Mac and iCloud, show Collections and folders over 1 GB as names and sizes only. Include Apple’s Backups figure under iCloud when it exceeds 1 GB. Then show Largest files by file size. Use one row per file with its filename, creation date, location and size. If creation time is unavailable, label the actual fallback date (Modified, Captured or Added) or say the date is unavailable. Use source, macrodirectory and relative_folder for the location. Show a copy count next to the filename only for separate copies whose identity Muse verified. Keep the taxonomy available on request.',
     'Before presenting highlighted recommendations, use native Muse access to review result.highlighted_preview_ids in order with reviewSelectedStorageFileWithEmber, then refresh this assessment. Show progress while the previews are prepared. If Muse cannot identify the source or get a valid input within the size limit, leave it in Review.',
-    'Show evidence.preview in the file row and evidence.expanded directly beneath it where supported. Label a sample as a partial look at the source. Refer to AI previews in plain language and keep the model name out of the user-facing reply.',
+    'Show evidence.preview in or immediately below its file row and keep evidence.expanded with the same row in an inline disclosure where supported. In a text-only reply, show the preview inline and provide expanded details on request. Label a sample as a partial look at the source. Refer to AI previews in plain language.',
     'When asked to review another listed file, start the review using existing access and say that the preview is being prepared.',
   ].join(' '),
+  cleanup_guidance: 'After separately approved cleanup is complete, re-read Apple’s used space for both destinations. Call summarizeAppleSpaceSaved with pre-cleanup and refreshed Apple readings. Show only the Apple totals and space saved in the cleanup table. If a reading is pending, say so. Report any increase as more space used.',
 };
 const MAC_CATEGORIES = ['Applications', 'Documents', 'Developer', 'iCloud Drive', 'iOS Files',
   'Mail', 'Messages', 'Music', 'Music Creation', 'Photos', 'System Data', 'Trash', 'macOS'];
@@ -40,7 +54,7 @@ const freshAfter = () => Date.now() - LIFETIME;
 
 function appleBaseline(value, allowed, Problem) {
   if (value == null) return null;
-  if (!object(value) || !bytes(value.used_bytes) || bytes(value.capacity_bytes) === null
+  if (!object(value) || bytes(value.used_bytes) === null || !bytes(value.capacity_bytes)
       || value.used_bytes > value.capacity_bytes || !Number.isFinite(Date.parse(value.observed_at))) {
     throw new Problem(422, 'Provide used bytes, capacity bytes and an observation timestamp from Apple Settings.');
   }
@@ -56,13 +70,51 @@ function appleBaseline(value, allowed, Problem) {
 function comparison(measured, apple, appleOnly = 0) {
   const accounted = measured === null ? null : measured + appleOnly;
   const delta = apple && accounted !== null ? accounted - apple.used_bytes : null;
-  const percent = delta === null ? null : delta / apple.used_bytes * 100;
+  const percent = delta === null ? null : apple.used_bytes ? delta / apple.used_bytes * 100 : delta === 0 ? 0 : null;
   return { apple, makeroom_accounted_bytes: accounted, independently_measured_bytes: measured,
     apple_only_bytes_in_accounted: accounted === null ? 0 : appleOnly,
     difference_bytes: delta, percent_difference: percent,
     within_ten_percent: percent === null ? null : Math.abs(percent) <= 10,
-    independent_percent_difference: apple && measured !== null
+    independent_percent_difference: apple?.used_bytes && measured !== null
       ? (measured - apple.used_bytes) / apple.used_bytes * 100 : null };
+}
+
+function storageReply(result) {
+  const entries = Object.entries(STORAGE_VIEWS);
+  let note = STORAGE_TABLE.within_target_note;
+  if (entries.some(([key]) => result[key].within_ten_percent === null)) {
+    note = 'An Apple comparison is unavailable for at least one storage view.';
+  } else {
+    const outside = entries.filter(([key]) => !result[key].within_ten_percent).map(([, label]) => label);
+    if (outside.length) note = `MakeRoom is outside 10% of Apple metrics for ${outside.join(' and ')}.`;
+  }
+  return {
+    title: STORAGE_TABLE.title, columns: STORAGE_TABLE.columns, note,
+    rows: entries.map(([key, storage]) => ({
+      storage, apple_bytes: result[key].apple?.used_bytes ?? null,
+      makeroom_bytes: result[key].makeroom_accounted_bytes,
+      current_max_bytes: result[key].apple?.capacity_bytes ?? null,
+    })),
+  };
+}
+
+function cleanupReply(payload, Problem) {
+  if (!object(payload.before) || !object(payload.after)) {
+    throw new Problem(422, 'Provide before and after Apple readings by destination.');
+  }
+  const categories = { my_mac: MAC_CATEGORIES, icloud: CLOUD_CATEGORIES };
+  return {
+    ...CLEANUP_TABLE,
+    rows: Object.entries(STORAGE_VIEWS).map(([key, storage]) => {
+      const before = appleBaseline(payload.before?.[key], categories[key], Problem);
+      const after = appleBaseline(payload.after?.[key], categories[key], Problem);
+      if (before && after && after.observed_at <= before.observed_at) {
+        throw new Problem(422, 'Use an Apple reading recorded after the pre-cleanup reading.');
+      }
+      return { storage, apple_bytes: after?.used_bytes ?? null,
+        space_saved_bytes: before && after ? before.used_bytes - after.used_bytes : null };
+    }),
+  };
 }
 
 function rank(rows, categories) {
@@ -75,11 +127,14 @@ function rank(rows, categories) {
 
 const plain = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 255) : '';
 
+function isoTime(value) {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+}
+
 function rankedDate(date) {
-  if (!FILE_DATE_KINDS.includes(date?.kind) || typeof date.at !== 'string' || !Number.isFinite(Date.parse(date.at))) {
-    return null;
-  }
-  return { kind: date.kind, at: new Date(date.at).toISOString() };
+  if (!FILE_DATE_KINDS.includes(date?.kind)) return null;
+  const at = isoTime(date.at);
+  return at ? { kind: date.kind, at } : null;
 }
 
 function fileRanks(rows) {
@@ -89,7 +144,7 @@ function fileRanks(rows) {
     .map(row => ({
       id: row.id, name: plain(row.name), bytes: row.bytes, logical_bytes: row.logical_bytes,
       source: row.source, macrodirectory: plain(row.macrodirectory),
-      relative_folder: plain(row.relative_folder) || null, date: rankedDate(row.date),
+      relative_folder: plain(row.relative_folder) || null, created_at: isoTime(row.created_at), date: rankedDate(row.date),
       kind: plain(row.kind), subtype: plain(row.subtype),
       format: plain(row.format) || null, residency: plain(row.residency) || null,
       evidence: { status: fileEvidenceSupported(row) ? 'not_reviewed' : 'unsupported' },
@@ -97,8 +152,8 @@ function fileRanks(rows) {
 }
 
 function folderRanks(rows) {
-  return rows.filter(row => row && RANKED_SOURCES.includes(row.source) && bytes(row.bytes) > 0
-    && plain(row.name)).sort((a, b) => b.bytes - a.bytes).slice(0, 10)
+  return rows.filter(row => row && RANKED_SOURCES.includes(row.source) && bytes(row.bytes) > FOLDER_THRESHOLD_BYTES
+    && plain(row.name)).sort((a, b) => b.bytes - a.bytes)
     .map(row => ({ name: plain(row.name), bytes: row.bytes, source: row.source,
       macrodirectory: plain(row.macrodirectory) }));
 }
@@ -114,9 +169,7 @@ function highlightedPreviewIds(views) {
     .map(([id]) => id);
 }
 
-function list(value) {
-  return Array.isArray(value) ? value.slice(0, 10) : [];
-}
+const list = value => Array.isArray(value) ? value : [];
 
 function summarize(observation, baseline, Problem) {
   if (!SOURCES.every(source => typeof observation[source]?.available === 'boolean')
@@ -223,6 +276,9 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
   if (!path.startsWith('/storage-')) return null;
   if (request.method === 'GET' && path === '/storage-guide') return json(STORAGE_GUIDANCE);
   const post = request.method === 'POST';
+  if (post && path === '/storage-cleanup-summary') {
+    return json(cleanupReply(await body(request, 12_000), Problem));
+  }
   if (post && path === '/storage-assessments') {
     const payload = await body(request, 12_000);
     if (payload.approved !== true) return json({ status: 'approval_required', ...STORAGE_GUIDANCE }, 428);
@@ -246,6 +302,7 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
       .bind(assessment[1], freshAfter()).first();
     if (!job) throw new Problem(404, 'Storage assessment unavailable or expired.');
     const result = job.result ? JSON.parse(job.result) : null;
+    if (result) result.storage_reply = storageReply(result);
     if (result && (result.my_mac.largest_files?.length || result.icloud.largest_files?.length)) {
       const { results } = await env.DB.prepare('SELECT file_id, status, result FROM storage_file_evidence WHERE assessment_id=?')
         .bind(assessment[1]).all();
@@ -282,7 +339,7 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
   const submit = new RegExp('^/storage-worker/jobs/' + ID + '/(progress|result)$').exec(path);
   if (!submit) throw new Problem(404, 'Storage worker route unavailable.');
   const [, id, step] = submit;
-  const payload = await body(request, 80_000);
+  const payload = await body(request, 256_000);
   const job = await env.DB.prepare(
     "SELECT baseline FROM storage_assessments WHERE id=? AND lease=? AND lease_until>? AND status='scanning'",
   ).bind(id, payload.lease ?? '', Date.now()).first();
@@ -308,6 +365,7 @@ export function storageContract(response) {
     observed_at: { type: 'string', format: 'date-time' },
     categories: { type: 'object', additionalProperties: { type: 'integer' } },
   } };
+  const appleReadings = { type: 'object', properties: { my_mac: apple, icloud: apple } };
   return {
     '/storage-guide': { get: {
       operationId: 'getStorageAssessmentGuidance', summary: 'Get the recommended wording before asking to scan storage',
@@ -326,9 +384,17 @@ export function storageContract(response) {
     } },
     '/storage-assessments/{assessment_id}': { get: {
       operationId: 'getStorageAssessment', summary: 'Read storage totals and actual ranked files and folders',
-      description: 'Poll the returned ID. Once complete, use reviewSelectedStorageFileWithEmber for queued result.highlighted_preview_ids in the listed size order. Skip inaccessible sources and refresh the assessment when previews are ready. Show Your Mac and iCloud totals, gaps and ranked files and folders. Include each file’s location and explicitly labeled date, with its evidence inline. Label Apple Backups and sample-based previews.',
+      description: 'Poll the returned ID. Use result.storage_reply for the compact table of Apple and MakeRoom used space and Apple’s Current Max. Under each storage view, show collections and folders over 1 GB and then the largest files, with filename, creation date when available, location, and size on one line. For queued highlighted IDs, run the review action and refresh; display its preview with the file and expanded evidence below it. Follow getStorageAssessmentGuidance for copy counts and incomplete dates, totals or previews.',
       parameters: [{ name: 'assessment_id', in: 'path', required: true, schema: { type: 'string' } }],
       responses: { 200: response },
+    } },
+    '/storage-cleanup-summary': { post: {
+      operationId: 'summarizeAppleSpaceSaved', summary: 'Calculate space saved from two Apple storage readings',
+      description: 'After approved cleanup completes, use the original and refreshed Apple readings for each destination. Render the returned Apple totals and space saved. A null value means the comparison is pending. A negative space_saved_bytes value means Apple reports more space used. This operation calculates a summary.',
+      requestBody: { required: true, content: { 'application/json': { schema: {
+        type: 'object', required: ['before', 'after'], properties: { before: appleReadings, after: appleReadings },
+      } } } },
+      responses: { 200: response, 422: response },
     } },
   };
 }
