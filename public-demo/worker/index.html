@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MakeRoom · Public demo</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+  <header><div><strong>MakeRoom</strong><span>Public demo</span></div></header>
+  <main>
+    <h1>See what’s worth keeping</h1>
+    <p class="intro">Review a synthetic birthday video and see the evidence MakeRoom returns to Muse. The demo uses a saved Ember result and needs no sign-in.</p>
+    <section aria-labelledby="files">
+      <h2 id="files">Demo files</h2>
+      <article>
+        <h3>Synthetic Birthday.mp4</h3>
+        <p class="meta">Demo fixtures · 653,190 bytes</p>
+        <button type="button" id="run">Review synthetic sample</button>
+        <p class="status" id="status" role="status"></p>
+        <div id="result" hidden>
+          <p class="meta" id="scope"></p>
+          <p id="description"></p>
+          <blockquote id="quote"></blockquote>
+          <p id="reason"></p>
+          <details id="details">
+            <summary>Show source frame and receipt</summary>
+            <figure><img id="still" width="640" height="360" alt="Illustrated pink birthday cake with lit candles"><figcaption id="frame-time"></figcaption></figure>
+            <p class="meta" id="transfer"></p>
+            <button class="secondary" type="button" id="copy">Copy JSON receipt</button>
+          </details>
+        </div>
+      </article>
+    </section>
+    <details class="local">
+      <summary>Test with a downloaded copy</summary>
+      <p>Download the demo MP4 and select that exact file. The browser checks it before sending.</p>
+      <p><a href="/fixtures/synthetic-birthday.mp4" download="Synthetic Birthday.mp4">Download the synthetic MP4</a></p>
+      <label for="fixture">Choose the downloaded synthetic MP4</label>
+      <input type="file" id="fixture" accept="video/mp4,.mp4">
+      <button type="button" id="send" disabled>Verify and review</button>
+      <p id="local-status" role="status"></p>
+    </details>
+  </main>
+</body>
+</html>

@@ -16,6 +16,10 @@ MakeRoom helps people free space on their Mac and in iCloud while preserving fil
 
 ## Run the prototype
 
+### Signed-out demo
+
+Open the [public MakeRoom demo](https://makeroom-demo.pete887281.chatgpt.site/browser-review) to verify the bundled synthetic video upload and view the saved Ember evidence. Build instructions are in [public-demo](public-demo/README.md).
+
 ### Review large files in the browser
 
 Open `/browser-review` on the signed-in, owner-private MakeRoom Site. Choose up to 100 approved MP4, PDF, JPEG, or PNG files. The page shows the ten largest selected files first and sends supported files in that order. Expand **Why keep it** under a file, or download the ranked JSON results for Muse to read. Use the inventory entry's source ID when available. Match imported results by filename and byte count only when that pair is unique.
