@@ -34,13 +34,14 @@ export async function emberCredits(env, now = new Date()) {
   const day = pacificDay(now);
   const firstDay = new Date(Date.parse(day) - 6 * 86_400_000).toISOString().slice(0, 10);
   const { results } = await env.DB.prepare(
-    `SELECT usage_day AS day, SUM(microdollars) AS microdollars
+    `SELECT usage_day AS day, SUM(microdollars) AS microdollars, COUNT(*) AS request_count
      FROM ember_spend WHERE confirmed=1 GROUP BY usage_day ORDER BY usage_day DESC`,
   ).all();
   const spent = results.reduce((total, row) => total + row.microdollars, 0);
+  const today = results.find(row => row.day === day);
   return {
     day, time_zone: TIME_ZONE, limit_microdollars: CREDIT_LIMIT,
-    today_microdollars: results.find(row => row.day === day)?.microdollars ?? 0,
+    today_microdollars: today?.microdollars ?? 0, today_requests: today?.request_count ?? 0,
     spent_microdollars: spent, remaining_microdollars: Math.max(0, CREDIT_LIMIT - spent),
     has_undated_usage: results.some(row => row.day === null),
     daily: results.filter(row => row.day >= firstDay && row.day <= day),
@@ -92,7 +93,7 @@ export function emberAdmin(usage, headers) {
   <h1>Ember credits</h1>
   <section class="credits" aria-label="MakeRoom Ember spending">
     <dl class="stats">
-      <div><dt>Tracked today · Pacific</dt><dd>${money(usage.today_microdollars)}</dd></div>
+      <div><dt>Tracked today · ${readableDate.format(new Date(usage.day))} Pacific</dt><dd>${money(usage.today_microdollars)}</dd><p class="note">${usage.today_requests} confirmed Ember ${usage.today_requests === 1 ? 'call' : 'calls'}</p></div>
       <div><dt>Remaining of ${money(usage.limit_microdollars)}</dt><dd>${money(usage.remaining_microdollars)}</dd></div>
     </dl>
     <div class="track" role="progressbar" aria-label="Ember budget used" aria-valuenow="${bar}" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div></div>

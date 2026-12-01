@@ -17,7 +17,8 @@ from tempfile import TemporaryDirectory
 
 from audit_icloud_drive import audit_icloud_drive
 from file_metadata import is_local
-from ranking import APPLE_EPOCH, REVIEW_BYTES, add_file, file_date, file_timestamp, ranked_files, ranked_folders
+from ranking import (APPLE_EPOCH, PREVIEW_LIMIT, REVIEW_BYTES, add_file, can_rank, file_date,
+                     file_timestamp, preview_access, ranked_files, ranked_folders)
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots
 from read_messages_storage import scan_messages_storage
 
@@ -101,7 +102,7 @@ def mac_inventory(home):
     categories = defaultdict(Counter)
     coverage = {} if cloud else {"iCloud Drive": "unavailable"}
     videos = []
-    files = []
+    files, previews = [], []
     folders = Counter()
     visited = set()
     pending = []
@@ -182,17 +183,18 @@ def mac_inventory(home):
                         bucket["hidden_files"] += hidden
                         if info.st_size < REVIEW_BYTES:
                             bucket["below_review_allocated_bytes"] += allocated
-                        if reviewable and is_local(info) and allocated:
+                        if reviewable and is_local(info) and allocated and info.st_size >= REVIEW_BYTES:
                             folder_root = None
                             if source in ('Mac folders', 'iCloud Drive'):
                                 folder_root = root_paths[label]
                                 if label == 'Home' and location != 'Home':
                                     folder_root = home / location
+                            access = preview_access(source, entry.path, info.st_size)
                             add_file(files, allocated, info.st_size, entry.path, source, location,
                                      date=file_date(info.st_mtime, 'modified'),
                                      created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=folder_root,
-                                     preview_source={'path': entry.path} if Path(entry.path).suffix.casefold() == '.pdf'
-                                     or (source == 'Photos' and Path(entry.path).suffix.casefold() in VIDEO_EXTENSIONS) else None)
+                                     preview_source={'path': entry.path} if access == 'helper' else None,
+                                     previews=previews, access=access)
                         if info.st_size >= REVIEW_BYTES and allocated and kind in ("Documents", "iCloud Drive", "Photos", "Messages"):
                             suffix = os.path.splitext(entry.name)[1].lower()
                             if suffix in VIDEO_EXTENSIONS and is_local(info):
@@ -205,6 +207,7 @@ def mac_inventory(home):
         "roots": coverage,
         "categories": dict(categories),
         "largest_files": ranked_files(files),
+        "preview_files": ranked_files(previews),
         "largest_folders": ranked_folders(folders),
         "largest_videos": [
             {"bytes": size, "logical_bytes": logical, "category": group, "format": extension}
@@ -245,6 +248,17 @@ def system_volumes():
     return fields
 
 
+def resident_source(paths, logical_bytes):
+    for path in paths:
+        try:
+            info = path.lstat()
+            if stat.S_ISREG(info.st_mode) and is_local(info) and info.st_size == logical_bytes:
+                return {"path": str(path), "file_identity": (info.st_dev, info.st_ino, info.st_mtime_ns)}
+        except OSError:
+            continue
+    return {}
+
+
 def photo_inventory(home):
     libraries = sorted(path for path in (home / "Pictures").glob("*.photoslibrary")
                        if stat.S_ISDIR(path.lstat().st_mode))
@@ -268,7 +282,7 @@ def photo_inventory(home):
         LEFT JOIN ZCLOUDMASTER m ON m.Z_PK = a.ZMASTER
         WHERE a.ZTRASHEDSTATE = 0
     """
-    totals, videos, files = Counter(), [], []
+    totals, videos, files, previews = Counter(), [], [], []
     with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=5)) as database:
         database.execute("PRAGMA query_only=ON")
         photo_columns = {column[1].upper() for column in database.execute("PRAGMA table_info(ZASSET)")}
@@ -284,27 +298,32 @@ def photo_inventory(home):
             elif remote:
                 totals["remote_original_bytes"] += size
                 totals["remote_originals"] += 1
-                if filename:
+                if filename and size >= REVIEW_BYTES:
                     origin = None
+                    access = "unavailable"
                     if kind == 1:
                         origin = {"photos_uuid": uuid}
-                        if uuid and re.fullmatch(r"[0-9a-fA-F-]{36}", uuid):
+                        if uuid and re.fullmatch(r"[0-9a-fA-F-]{36}", uuid) and can_rank(previews, size, PREVIEW_LIMIT):
                             original_dir = libraries[0] / "originals"
                             suffix = Path(filename).suffix
                             paths = [original_dir / uuid[0] / (uuid + suffix)]
                             if folder and Path(folder).name == folder and Path(filename).name == filename:
                                 paths.append(original_dir / folder / filename)
-                            origin["local_candidates"] = paths
+                            origin.update(resident_source(paths, size))
+                            if "path" in origin:
+                                access = "helper"
                     add_file(files, size, size, filename, "Photos", "Photos Library", f"Photos:{asset_id}",
                              kind_hint="Video" if kind == 1 else "Photos and Images",
                              date=file_date(captured, 'captured', APPLE_EPOCH),
-                             created_at=file_timestamp(captured, APPLE_EPOCH), preview_source=origin)
+                             created_at=file_timestamp(captured, APPLE_EPOCH), preview_source=origin,
+                             previews=previews, access=access)
                 if kind == 1 and size >= REVIEW_BYTES:
                     add_video(videos, size, size, "Photos", None)
             else:
                 totals["original_bytes_with_unknown_cloud_state"] += size
     folders = {("Photos", "Photos Library"): totals["remote_original_bytes"]}
     return {**totals, "largest_files": ranked_files(files), "largest_folders": ranked_folders(folders),
+            "preview_files": ranked_files(previews),
             "largest_videos": [
         {"bytes": size, "category": group} for size, _, group, _ in sorted(videos, reverse=True)
     ]}
@@ -320,6 +339,7 @@ def drive_inventory(home):
             totals[name] += values["logical_bytes"]
     return {"states": dict(totals), "coverage": result["coverage"],
             "largest_files": result["review"]["largest_cloud_files"],
+            "preview_files": result["review"]["preview_files"],
             "largest_folders": result["review"]["largest_cloud_folders"],
             "largest_videos": result["review"].get("largest_cloud_videos", [])}
 
@@ -408,24 +428,16 @@ def assess(on_progress=None, preview_sources=None):
                 on_progress({key: "measured" if result["available"] else "unavailable"
                              for key, result in measured.items()})
     match_installer_names(measured, home)
-    rows = [*measured["mac"].get("largest_files", []), *measured["drive"].get("largest_files", []),
-            *measured["photos"].get("largest_files", []),
-            *measured["messages"].get("review", {}).get("largest_cloud_files", [])]
+    rows = [row for source in ("mac", "drive", "photos") for key in ("largest_files", "preview_files")
+            for row in measured[source].get(key, [])]
+    rows.extend(measured["messages"].get("review", {}).get("largest_cloud_files", []))
     for row in rows:
         origin = row.pop("_preview_source", None)
         if origin and preview_sources is not None:
-            candidates = origin.pop("local_candidates", [])
-            if "path" in origin:
-                candidates.append(Path(origin.pop("path")))
-            for path in candidates:
-                try:
-                    info = path.lstat()
-                    if stat.S_ISREG(info.st_mode) and is_local(info) and info.st_size == row["logical_bytes"]:
-                        origin["path"] = str(path)
-                        origin["file_identity"] = (info.st_dev, info.st_ino, info.st_mtime_ns)
-                        break
-                except OSError:
-                    continue
+            if "path" in origin and "file_identity" not in origin:
+                origin.update(resident_source([Path(origin.pop("path"))], row["logical_bytes"]))
+                if "path" not in origin:
+                    row["preview_access"] = "unavailable"
             if origin.get("path") or origin.get("photos_uuid"):
                 preview_sources[row["id"]] = {**origin, "bytes": row["logical_bytes"], "format": row["format"]}
     return {"started_at": started, "finished_at": now(), **measured}

@@ -6,7 +6,7 @@ from pathlib import Path
 import stat
 
 from file_metadata import classify
-from ranking import add_file, file_date, file_timestamp, ranked_files, ranked_folders
+from ranking import add_file, file_date, file_timestamp, preview_access, ranked_files, ranked_folders
 from read_icloud_drive_storage import VIDEO_EXTENSIONS, drive_roots, foundation_statuses, is_local
 
 
@@ -91,7 +91,7 @@ def audit_icloud_drive(home):
     totals = {location: {state: {'files': 0, 'logical_bytes': 0, 'mac_allocated_bytes': 0}
                          for state in STATES} for location in roots}
     largest = defaultdict(list)
-    cloud_videos, cloud_files = [], []
+    cloud_videos, cloud_files, previews = [], [], []
     cloud_folders = Counter()
     review_count = small_logical = small_allocated = 0
     for path, location, info in files:
@@ -119,10 +119,12 @@ def audit_icloud_drive(home):
             continue
         review_count += 1
         if verified:
+            access = preview_access('iCloud Drive', path, logical, resident=state == 'mac_and_icloud')
             add_file(cloud_files, logical, logical, path, 'iCloud Drive', group, residency=state,
                      date=file_date(info.st_mtime, 'modified'),
                      created_at=file_timestamp(getattr(info, 'st_birthtime', None)), folder_root=roots[location],
-                     preview_source={'path': str(path)} if path.suffix.casefold() == '.pdf' else None)
+                     preview_source={'path': str(path)} if access == 'helper' else None,
+                     previews=previews, access=access)
             if path.suffix.lower() in VIDEO_EXTENSIONS and len(cloud_videos) < 10:
                 cloud_videos.append({'bytes': logical, 'category': 'iCloud Drive', 'format': path.suffix.lower()[1:]})
         if len(largest[state]) < 3:
@@ -145,6 +147,7 @@ def audit_icloud_drive(home):
             'largest': {state: largest[state] for state in STATES},
             'largest_cloud_videos': cloud_videos,
             'largest_cloud_files': ranked_files(cloud_files),
+            'preview_files': ranked_files(previews),
             'largest_cloud_folders': ranked_folders(cloud_folders),
         },
     }

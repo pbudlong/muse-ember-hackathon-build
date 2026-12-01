@@ -9,6 +9,7 @@ from unicodedata import category
 from file_metadata import classify
 
 RANK_LIMIT = 10
+PREVIEW_LIMIT = 6
 REVIEW_BYTES = 1_000_000
 FOLDER_THRESHOLD_BYTES = 1_000_000_000
 APPLE_EPOCH = 978_307_200
@@ -32,11 +33,37 @@ def file_date(seconds, kind, epoch=0):
     return {'at': at, 'kind': kind} if at else None
 
 
+def can_rank(heap, occupied, limit):
+    return len(heap) < limit or occupied > heap[0][0]
+
+
+def push_rank(heap, entry, limit):
+    if len(heap) < limit:
+        heapq.heappush(heap, entry)
+    else:
+        heapq.heapreplace(heap, entry)
+
+
+def preview_access(source, path, logical, resident=True):
+    kind, _, extension = classify(Path(path))
+    if not resident:
+        return "unavailable"
+    if extension == "pdf" or (source == "Photos" and kind == "Video"):
+        return "helper"
+    if source in ("Mac folders", "iCloud Drive") and logical <= 50_000_000:
+        if kind == "Video" or extension in ("jpg", "jpeg", "png", "heic", "heif", "tiff", "webp", "avif", "dng"):
+            return "native"
+    return "unavailable"
+
+
 def add_file(heap, occupied, logical, path, source, location, identity=None, kind_hint=None, residency=None,
-             *, date=None, created_at=None, folder_root=None, preview_source=None):
+             *, date=None, created_at=None, folder_root=None, preview_source=None,
+             previews=None, access=None):
     if occupied <= 0 or logical < REVIEW_BYTES:
         return
-    if len(heap) == RANK_LIMIT and occupied <= heap[0][0]:
+    ranked = can_rank(heap, occupied, RANK_LIMIT)
+    preview_ranked = previews is not None and access in ("helper", "native") and can_rank(previews, occupied, PREVIEW_LIMIT)
+    if not ranked and not preview_ranked:
         return
     name = display_name(Path(path).name)
     if not name:
@@ -56,14 +83,14 @@ def add_file(heap, occupied, logical, path, source, location, identity=None, kin
         'id': file_id, 'name': name, 'bytes': occupied, 'logical_bytes': logical,
         'source': source, 'macrodirectory': location, 'kind': kind, 'subtype': subtype,
         'format': extension, 'residency': residency, 'date': date,
-        'created_at': created_at, 'relative_folder': folder,
+        'created_at': created_at, 'relative_folder': folder, 'preview_access': access,
         '_preview_source': preview_source,
     }
     entry = (occupied, file_id, row)
-    if len(heap) < RANK_LIMIT:
-        heapq.heappush(heap, entry)
-    else:
-        heapq.heapreplace(heap, entry)
+    if ranked:
+        push_rank(heap, entry, RANK_LIMIT)
+    if preview_ranked:
+        push_rank(previews, entry, PREVIEW_LIMIT)
 
 
 def ranked_files(heap):

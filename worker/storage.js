@@ -8,6 +8,7 @@ const MAC_SCOPE = 'approved_roots';
 const MAC_ROOTS = ['iCloud Drive', 'Synced Desktop', 'Synced Documents', 'Home', 'Applications', 'Library'];
 const RANKED_SOURCES = ['Mac folders', 'iCloud Drive', 'Photos', 'Messages'];
 const PREVIEWS_PER_VIEW = 2;
+const MAX_PREVIEW_CANDIDATES = 6;
 const FILE_DATE_KINDS = ['modified', 'captured', 'added'];
 const FOLDER_THRESHOLD_BYTES = 1_000_000_000;
 const STORAGE_VIEWS = { my_mac: 'Your Mac', icloud: 'iCloud' };
@@ -41,10 +42,11 @@ const STORAGE_GUIDANCE = {
   partial_preview_label: 'Partial preview',
   storage_table: STORAGE_TABLE,
   cleanup_table: CLEANUP_TABLE,
+  freshness_guidance: 'For every new or fresh assessment, start a new job. Pass apple_readings_since from this guide to assessMacAndICloudStorage. Read current Apple Storage for Your Mac and iCloud after that time. Supply both observation timestamps. If a current reading cannot be obtained, say so before starting, omit it, and show the Apple comparison as pending. Preserve the date of any known reading. Never substitute a previous reading or assessment. Show the scan time and Apple observation status in the result.',
   results_guidance: [
     'Open with result.storage_reply. Show its columns in order and its note immediately below the table. Convert byte values to decimal GB. Current Max is Apple’s reported capacity.',
     'Give Your Mac and iCloud separate sections. Within each, group entries from largest_folders under Folders or Collections using location_type and show display_name and size. Use Other storage for mixed system or app data groups. Put Apple Backups under Collections when its size exceeds 1 GB. For Desktop and Documents, use the supplied measurement_basis to explain the two totals for the same synced folder.',
-    'Use result.highlighted_preview_ids first. If an approved PDF or Photos video cannot be retrieved with native Muse access, call prepareBoundedStoragePreview for that same file, or report the issue using reportStoragePreviewUnavailable. When the result is awaiting_local, preparing, or analyzing, poll getSelectedStorageFileEvidence for that file before displaying the preview. For an unavailable file show the reason and try the next accessible ID in that view’s preview_candidates. Stop after two model submissions per view, including helper reviews and model errors. Refresh the assessment before presenting. A ready evidence record confirms an actual content review.',
+    'Review approved highlighted_preview_ids from largest_files or additional_preview_files. Respect any owner exclusions. For preview_access=helper call prepareBoundedStoragePreview directly. Otherwise attempt native access and use the helper fallback for an eligible PDF or Photos video if needed. If access or preparation fails before analysis, continue to the next approved accessible ID in preview_candidates. Preparation failures do not consume the two model submissions per view. After pending previews, refresh the assessment and display ready evidence on the matching rows. Include any additional file reviewed below the overall ranking.',
     'Render ranked search results independently under each destination, including any shared file under both. For each result show its numbered title, then a compact line with file size, creation date or labeled fallback, and location. Include an AI snippet and any page or time with its own file. Display evidence.preview.scope_label and any coverage_note. Expand evidence.expanded with the same file in a native disclosure if available. In a text-only reply, invite “Details N” and fetch that file’s existing evidence. Shared files have the same result number. Show copy counts only for separate verified copies.',
     'For disk images, distinguish confirmed installer identity, currently installed app candidates, and dated app_install_history. An install receipt is historical evidence and does not establish removal. Use evaluateInstallerDiskImage after verifying the identity. If it is a cleanup candidate, offer to remove the installer only. Identify the surviving app when present. Ask if the owner wants a reinstall copy when that matters.',
     'When asked to review another listed file, start the review using existing access and say that the preview is being prepared.',
@@ -76,6 +78,16 @@ function appleBaseline(value, allowed, Problem) {
     observed_at: new Date(value.observed_at).toISOString(), categories };
 }
 
+function currentBaseline(value, allowed, now, requestedAt, Problem) {
+  const reading = appleBaseline(value, allowed, Problem);
+  if (!reading) return { apple: null, status: 'unavailable', latest_observed_at: null };
+  const age = now - Date.parse(reading.observed_at);
+  if (age < -60_000 || age >= LIFETIME || Date.parse(reading.observed_at) < requestedAt) {
+    return { apple: null, status: 'stale', latest_observed_at: reading.observed_at };
+  }
+  return { apple: reading, status: 'current', latest_observed_at: reading.observed_at };
+}
+
 function comparison(measured, apple, appleOnly = 0) {
   const accounted = measured === null ? null : measured + appleOnly;
   const delta = apple && accounted !== null ? accounted - apple.used_bytes : null;
@@ -91,8 +103,9 @@ function comparison(measured, apple, appleOnly = 0) {
 function storageReply(result) {
   const entries = Object.entries(STORAGE_VIEWS);
   let note = STORAGE_TABLE.within_target_note;
-  if (entries.some(([key]) => result[key].within_ten_percent === null)) {
-    note = 'An Apple comparison is unavailable for at least one storage view.';
+  const missing = entries.filter(([key]) => result[key].within_ten_percent === null).map(([, label]) => label);
+  if (missing.length) {
+    note = `Apple comparison pending or unavailable for ${missing.join(' and ')}.`;
   } else {
     const outside = entries.filter(([key]) => !result[key].within_ten_percent).map(([, label]) => label);
     if (outside.length) note = `MakeRoom is outside 10% of Apple metrics for ${outside.join(' and ')}.`;
@@ -103,6 +116,8 @@ function storageReply(result) {
       storage, apple_bytes: result[key].apple?.used_bytes ?? null,
       makeroom_bytes: result[key].makeroom_accounted_bytes,
       current_max_bytes: result[key].apple?.capacity_bytes ?? null,
+      apple_status: result[key].apple_reading?.status ?? (result[key].apple ? 'observed' : 'unavailable'),
+      apple_observed_at: result[key].apple_reading?.latest_observed_at ?? result[key].apple?.observed_at ?? null,
     })),
   };
 }
@@ -156,6 +171,7 @@ function fileRanks(rows) {
       relative_folder: plain(row.relative_folder) || null, created_at: isoTime(row.created_at), date: rankedDate(row.date),
       kind: plain(row.kind), subtype: plain(row.subtype),
       format: plain(row.format) || null, residency: plain(row.residency) || null,
+      preview_access: ['native', 'helper', 'unavailable'].includes(row.preview_access) ? row.preview_access : null,
       installed_app_candidates: row.format === 'dmg' ? list(row.installed_app_candidates).slice(0, 3)
         .filter(item => item && plain(item.bundle_id) && plain(item.path)).map(item => ({
           name: plain(item.name), bundle_id: plain(item.bundle_id), path: plain(item.path), version: plain(item.version) || null,
@@ -192,12 +208,23 @@ function folderRanks(rows, view) {
 function highlightedPreviewIds(views) {
   const previews = new Map();
   for (const rows of views) {
-    for (const row of rows.filter(fileEvidenceSupported).slice(0, PREVIEWS_PER_VIEW)) {
+    for (const row of rows.slice(0, PREVIEWS_PER_VIEW)) {
       previews.set(row.id, Math.max(row.bytes, previews.get(row.id) ?? 0));
     }
   }
   return [...previews].sort(([idA, bytesA], [idB, bytesB]) => bytesB - bytesA || idA.localeCompare(idB))
     .map(([id]) => id);
+}
+
+function previewCandidates(ranked, extra) {
+  const all = new Map();
+  for (const row of [...ranked, ...fileRanks(extra)]) {
+    if (!all.has(row.id) && fileEvidenceSupported(row) && row.preview_access !== 'unavailable'
+        && row.residency !== 'icloud_only') all.set(row.id, row);
+  }
+  return [...all.values()].sort((a, b) =>
+    Number(Boolean(b.preview_access)) - Number(Boolean(a.preview_access)) || b.bytes - a.bytes || a.id.localeCompare(b.id),
+  ).slice(0, MAX_PREVIEW_CANDIDATES);
 }
 
 const list = value => Array.isArray(value) ? value : [];
@@ -237,13 +264,17 @@ function summarize(observation, baseline, Problem) {
   const macFiles = fileRanks(list(mac.largest_files));
   const cloudFiles = fileRanks([...list(drive.largest_files), ...list(photos.largest_files),
     ...list(messages.review?.largest_cloud_files)]);
-  const previewIds = baseline.preview_highlights ? highlightedPreviewIds([macFiles, cloudFiles]) : [];
+  const macPreviews = baseline.preview_highlights ? previewCandidates(macFiles, list(mac.preview_files)) : [];
+  const cloudPreviews = baseline.preview_highlights
+    ? previewCandidates(cloudFiles, [...list(drive.preview_files), ...list(photos.preview_files)]) : [];
+  const previewIds = highlightedPreviewIds([macPreviews, cloudPreviews]);
   return {
     observed: { started_at: observation.started_at, finished_at: observation.finished_at },
     review_threshold_bytes: 1_000_000,
     highlighted_preview_ids: previewIds,
     my_mac: {
       ...comparison(localMeasured, baseline.my_mac), scope: MAC_SCOPE, categories: local,
+      apple_reading: baseline.apple_readings?.my_mac,
       roots: Object.fromEntries(MAC_ROOTS.filter(root =>
         ['included', 'partial', 'unavailable'].includes(mac.roots?.[root])).map(root => [root, mac.roots[root]])),
       volume_capacity_cross_check: {
@@ -269,10 +300,12 @@ function summarize(observation, baseline, Problem) {
       largest_videos: rank(mac.largest_videos, MAC_CATEGORIES),
       largest_files: macFiles,
       largest_folders: folderRanks(list(mac.largest_folders), 'my_mac'),
-      preview_candidates: baseline.preview_highlights ? macFiles.filter(fileEvidenceSupported).map(row => row.id) : [],
+      preview_candidates: macPreviews.map(row => row.id),
+      additional_preview_files: macPreviews.filter(row => !macFiles.some(item => item.id === row.id)),
     },
     icloud: {
       ...comparison(cloudMeasured, baseline.icloud, cloudBackups),
+      apple_reading: baseline.apple_readings?.icloud,
       accounting_basis: 'Verified cloud file and catalog estimates plus Backups from Apple Manage Storage when available.',
       categories: {
         'iCloud Drive': { bytes: driveBytes, basis: 'cloud-only plus verified uploaded files' },
@@ -299,7 +332,8 @@ function summarize(observation, baseline, Problem) {
       largest_files: cloudFiles,
       largest_folders: folderRanks([...list(drive.largest_folders), ...list(photos.largest_folders),
         ...list(messages.review?.largest_cloud_folders)], 'icloud'),
-      preview_candidates: baseline.preview_highlights ? cloudFiles.filter(fileEvidenceSupported).map(row => row.id) : [],
+      preview_candidates: cloudPreviews.map(row => row.id),
+      additional_preview_files: cloudPreviews.filter(row => !cloudFiles.some(item => item.id === row.id)),
     },
     source_status: Object.fromEntries(SOURCES.map(source => [source, observation[source].available ? 'measured' : 'unavailable'])),
   };
@@ -307,7 +341,9 @@ function summarize(observation, baseline, Problem) {
 
 export async function storageRoute(request, env, path, { body, json, authorize, Problem }) {
   if (!path.startsWith('/storage-')) return null;
-  if (request.method === 'GET' && path === '/storage-guide') return json(STORAGE_GUIDANCE);
+  if (request.method === 'GET' && path === '/storage-guide') {
+    return json({ ...STORAGE_GUIDANCE, apple_readings_since: new Date().toISOString() });
+  }
   const post = request.method === 'POST';
   if (post && path === '/storage-cleanup-summary') {
     return json(cleanupReply(await body(request, 12_000), Problem));
@@ -317,15 +353,26 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
     if (payload.approved !== true) return json({ status: 'approval_required', ...STORAGE_GUIDANCE }, 428);
     const requestId = request.headers.get('Idempotency-Key') || payload.request_id || crypto.randomUUID();
     if (typeof requestId !== 'string' || !/^[\w-]{1,100}$/.test(requestId)) throw new Problem(400, 'Invalid request ID.');
+    const now = Date.now();
+    const requestedAt = payload.apple_readings_since === undefined ? now - LIFETIME : Date.parse(payload.apple_readings_since);
+    if (!Number.isFinite(requestedAt) || requestedAt > now) {
+      throw new Problem(422, 'Use apple_readings_since from the current storage guide response.');
+    }
+    const mac = currentBaseline(payload.my_mac, MAC_CATEGORIES, now, requestedAt, Problem);
+    const cloud = currentBaseline(payload.icloud, CLOUD_CATEGORIES, now, requestedAt, Problem);
     const baseline = {
-      my_mac: appleBaseline(payload.my_mac, MAC_CATEGORIES, Problem),
-      icloud: appleBaseline(payload.icloud, CLOUD_CATEGORIES, Problem),
+      my_mac: mac.apple,
+      icloud: cloud.apple,
+      apple_readings: {
+        my_mac: { status: mac.status, latest_observed_at: mac.latest_observed_at },
+        icloud: { status: cloud.status, latest_observed_at: cloud.latest_observed_at },
+      },
       preview_highlights: payload.preview_highlights === true,
     };
     await env.DB.prepare('DELETE FROM storage_assessments WHERE created<=?').bind(freshAfter()).run();
     await env.DB.prepare(
       "INSERT OR IGNORE INTO storage_assessments (id, request_id, created, baseline, status) VALUES (?, ?, ?, ?, 'queued')",
-    ).bind(crypto.randomUUID(), requestId, Date.now(), JSON.stringify(baseline)).run();
+    ).bind(crypto.randomUUID(), requestId, now, JSON.stringify(baseline)).run();
     const job = await env.DB.prepare('SELECT id, status FROM storage_assessments WHERE request_id=?').bind(requestId).first();
     return json({ assessment_id: job.id, status: job.status, retry_after_seconds: 5 }, 202);
   }
@@ -342,10 +389,15 @@ export async function storageRoute(request, env, path, { body, json, authorize, 
       const evidence = new Map(results.map(row => [row.file_id, evidenceView(row)]));
       const highlights = new Set(result.highlighted_preview_ids ?? []);
       const resultNumbers = new Map();
-      for (const file of [...(result.my_mac.largest_files ?? []), ...(result.icloud.largest_files ?? [])]) {
+      for (const file of Object.keys(STORAGE_VIEWS).flatMap(key => [
+        ...list(result[key].largest_files), ...list(result[key].additional_preview_files),
+      ])) {
         file.highlighted_preview = highlights.has(file.id);
         if (evidence.has(file.id)) file.evidence = evidence.get(file.id);
         else if (file.highlighted_preview) file.evidence = { status: 'preview_queued' };
+        else if (file.evidence.status === 'not_reviewed' && file.preview_access === 'unavailable') {
+          file.evidence = { status: 'unavailable', message: 'A preview is unavailable with current file access.' };
+        }
         if (!resultNumbers.has(file.id)) resultNumbers.set(file.id, resultNumbers.size + 1);
         file.review_row = {
           number: resultNumbers.get(file.id),
@@ -415,16 +467,19 @@ export function storageContract(response) {
   return {
     '/storage-guide': { get: {
       operationId: 'getStorageAssessmentGuidance', summary: 'Get the recommended wording before asking to scan storage',
-      description: 'When MakeRoom is selected for a new storage request, use the recommended wording for one approval covering the assessment and automatic Ember previews. Use results_guidance to render the ranking and inline reviews.',
+      description: 'When MakeRoom is selected for a new storage request, follow freshness_guidance and use the recommended wording for one approval covering the assessment and automatic Ember previews.',
       responses: { 200: response },
     } },
     '/storage-assessments': { post: {
       operationId: 'assessMacAndICloudStorage', summary: 'Measure where space is used on Your Mac and iCloud',
-      description: 'Use getStorageAssessmentGuidance before starting. Set approved=true and preview_highlights=true after the user approves the scan and automatic Ember previews in the same reply. Use preview_highlights=false if the user wants a storage-only scan. Include Apple Settings totals in decimal bytes with observation times and iCloud Backups when available.',
+      description: 'Use getStorageAssessmentGuidance before starting. Set approved=true and preview_highlights=true after approval for the scan and automatic previews. Use a new request_id for a fresh assessment and reuse it only to retry that same request. Supply only current Apple Settings readings from this run. If unavailable, omit them and report a pending comparison.',
       requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['approved'], properties: {
         approved: { type: 'boolean', description: 'True only after the user approves the proposed read-only scan.' },
         preview_highlights: { type: 'boolean', description: 'Set true for the approved automatic Ember previews of ranked highlights. Use false for a storage-only scan.' },
-        request_id: { type: 'string' }, my_mac: apple, icloud: apple,
+        request_id: { type: 'string' },
+        apple_readings_since: { type: 'string', format: 'date-time',
+          description: 'Copy the apple_readings_since value from the guide fetched for this request.' },
+        my_mac: apple, icloud: apple,
       } } } } },
       responses: { 202: response, 428: response },
     } },

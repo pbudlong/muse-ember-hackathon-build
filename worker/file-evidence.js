@@ -227,8 +227,9 @@ export async function reviewStorageFile(request, env, path, helpers) {
     .bind(assessment, earliest).first();
   if (!scan) throw new Problem(404, 'The storage assessment is unavailable or expired.');
   const inventory = JSON.parse(scan.result);
-  const file = [...(inventory.my_mac.largest_files ?? []), ...(inventory.icloud.largest_files ?? [])]
-    .find(row => row.id === fileId);
+  const file = [inventory.my_mac, inventory.icloud].flatMap(view => [
+    ...(view.largest_files ?? []), ...(view.additional_preview_files ?? []),
+  ]).find(row => row.id === fileId);
   if (!file) throw new Problem(404, 'This file is unavailable in the storage assessment.');
   const lookup = () => env.DB.prepare('SELECT status, result FROM storage_file_evidence WHERE assessment_id=? AND file_id=? AND created>?')
     .bind(assessment, fileId, earliest).first();
