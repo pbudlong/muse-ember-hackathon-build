@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MakeRoom · Storage</title>
+  <link rel="stylesheet" href="/demo.css?v=storage">
+  <script src="/storage.js?v=storage" type="module"></script>
+</head>
+<body class="storage-app">
+  <header><div><strong>MakeRoom</strong><span>Sample workspace</span></div></header>
+  <main>
+    <h1>Free up storage</h1>
+    <p class="intro">Start with the files taking up the most space and see what’s worth keeping.</p>
+    <section aria-labelledby="storage-heading">
+      <h2 id="storage-heading">Storage overview</h2>
+      <div class="volumes" id="volumes"></div>
+      <p class="meta">Example storage totals and synthetic files. Reviews are read-only.</p>
+      <button id="start-review" type="button" disabled>Review storage</button>
+      <p id="review-status" class="status" role="status">Loading storage…</p>
+    </section>
+    <section aria-labelledby="largest-heading">
+      <h2 id="largest-heading">Largest files</h2>
+      <ol class="ranked-files" id="ranked-files"></ol>
+    </section>
+  </main>
+</body>
+</html>

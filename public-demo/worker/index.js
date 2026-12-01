@@ -1,15 +1,17 @@
-const { fixture } = assets;
-const videoPath = '/fixtures/synthetic-birthday.mp4';
-const frames = [
-  { path: '/fixtures/birthday-2s.jpg', time: 2000, asset: 'still' },
-  { path: '/fixtures/birthday-8s.jpg', time: 8458, asset: 'middleStill' },
-  { path: '/fixtures/birthday-10s.jpg', time: 10083, asset: 'laterStill' },
-];
+const ranked = [...assets.storage.files].sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
+const fixture = ranked.find(file => file.file_id === 'synthetic-birthday-8b6d162c803d8e0b');
 const reviewPath = '/api/demo/review';
 const info = {
   file_id: fixture.file_id, name: fixture.name, bytes: fixture.bytes, sha256: fixture.sha256,
-  video_path: videoPath, review_path: reviewPath,
+  video_path: fixture.asset_path, review_path: reviewPath,
   review_method: 'POST', review_content_type: 'video/mp4', analysis_mode: 'live_review',
+};
+const storageOverview = {
+  source: assets.storage.source,
+  volumes: assets.storage.volumes,
+  files: ranked.map(({ file_id, name, bytes, kind, locations, folder, date }) => ({
+    file_id, name, bytes, kind, locations, folder, date, review_path: '/api/storage/review/' + file_id,
+  })),
 };
 const protect = {
   'X-Content-Type-Options': 'nosniff',
@@ -27,7 +29,7 @@ function json(body, status) {
 
 const secret = async value => typeof value === 'string' ? value.trim() : await value?.get?.();
 
-async function liveEvidence(input, env) {
+async function liveEvidence(input, file, env) {
   const [key, siteToken, origin] = await Promise.all([
     secret(env.MAKEROOM_PUBLIC_DEMO_TOKEN), secret(env.MAKEROOM_PRIVATE_SITE_TOKEN), secret(env.MAKEROOM_PRIVATE_ORIGIN),
   ]);
@@ -38,8 +40,9 @@ async function liveEvidence(input, env) {
     const response = await fetch(url, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(45_000), body: input,
       headers: {
-        'Content-Type': 'video/mp4', Authorization: 'Bearer ' + key,
+        'Content-Type': file.content_type, Authorization: 'Bearer ' + key,
         'OAI-Sites-Authorization': 'Bearer ' + siteToken,
+        'X-MakeRoom-Fixture': file.file_id,
       },
     });
     if (response.status === 429) return { error: 'The demo has reached its live review limit.', status: 429 };
@@ -50,7 +53,7 @@ async function liveEvidence(input, env) {
       return { error: 'The live review service returned HTTP ' + detail + '.', status: 502 };
     }
     const evidence = await response.json();
-    if (evidence.input_sha256 !== fixture.sha256 || evidence.files_api_bytes !== fixture.bytes || !evidence.response_id) {
+    if (evidence.input_sha256 !== file.sha256 || evidence.files_api_bytes !== file.bytes || !evidence.response_id) {
       return { error: 'The live result could not be verified against the synthetic upload.', status: 502 };
     }
     return { evidence };
@@ -58,6 +61,32 @@ async function liveEvidence(input, env) {
     const timedOut = ['TimeoutError', 'AbortError'].includes(error?.name);
     return { error: timedOut ? 'The live review timed out.' : 'The live review service could not be reached.', status: 502 };
   }
+}
+
+const decode = base64 => Uint8Array.from(atob(base64), value => value.charCodeAt(0));
+
+async function reviewFile(input, file, env) {
+  const { evidence, error, status } = await liveEvidence(input, file, env);
+  if (!evidence) return json({ error }, status);
+  const timeline = evidence.timeline;
+  const center = timeline ? (timeline.start_ms + timeline.end_ms) / 2 : file.frames[0].time_ms;
+  const frame = file.frames.reduce((closest, candidate) =>
+    Math.abs(candidate.time_ms - center) < Math.abs(closest.time_ms - center) ? candidate : closest);
+  const inSpeechRange = timeline ? frame.time_ms >= timeline.start_ms && frame.time_ms <= timeline.end_ms : null;
+  const transferId = crypto.randomUUID();
+  console.info('Sample storage review complete', {
+    review_id: transferId, model_response_id: evidence.response_id, elapsed_ms: evidence.elapsed_ms,
+  });
+  const { summary, keep_reason, quote, scope_label } = evidence;
+  return json({
+    transfer_id: transferId, status: 'ready', upload_verified: true,
+    name: file.name, file_id: file.file_id, bytes: input.byteLength, sha256: file.sha256,
+    analysis_mode: 'live_review',
+    evidence: {
+      summary, keep_reason, quote, timeline, scope_label,
+      still_path: '/fixtures/' + frame.asset, still_time_ms: frame.time_ms, still_in_speech_range: inSpeechRange,
+    },
+  });
 }
 
 async function review(request, env) {
@@ -92,43 +121,35 @@ async function review(request, env) {
   if (position !== expected || hash !== fixture.sha256) {
     return json({ error: 'The upload did not match the synthetic fixture.' }, 422);
   }
-  const { evidence, error, status } = await liveEvidence(input, env);
-  if (!evidence) return json({ error }, status);
-  const timeline = evidence.timeline;
-  const center = timeline ? (timeline.start_ms + timeline.end_ms) / 2 : frames[0].time;
-  const frame = frames.reduce((closest, candidate) =>
-    Math.abs(candidate.time - center) < Math.abs(closest.time - center) ? candidate : closest);
-  const inSpeechRange = timeline ? frame.time >= timeline.start_ms && frame.time <= timeline.end_ms : null;
-  const transferId = crypto.randomUUID();
-  console.info('Public demo review complete', {
-    review_id: transferId, model_response_id: evidence.response_id, elapsed_ms: evidence.elapsed_ms,
-  });
-  const { summary, keep_reason, quote, scope_label } = evidence;
-  return json({
-    transfer_id: transferId, status: 'ready', upload_verified: true,
-    name: fixture.name, file_id: fixture.file_id, bytes: position, sha256: hash,
-    analysis_mode: 'live_review',
-    evidence: {
-      summary, keep_reason, quote, timeline, scope_label,
-      still_path: frame.path, still_time_ms: frame.time, still_in_speech_range: inSpeechRange,
-    },
-  });
+  return reviewFile(input, fixture, env);
 }
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
+    const { pathname, origin } = new URL(request.url);
     if (request.method === 'POST' && pathname === reviewPath) return review(request, env);
+    if (request.method === 'POST' && pathname.startsWith('/api/storage/review/')) {
+      const caller = request.headers.get('Origin');
+      if (caller && caller !== origin) return json({ error: 'Open the review in MakeRoom.' }, 403);
+      const file = ranked.find(candidate => '/api/storage/review/' + candidate.file_id === pathname);
+      if (!file) return json({ error: 'This file is unavailable in the sample workspace.' }, 404);
+      return reviewFile(decode(assets.media[file.asset_path].base64), file, env);
+    }
     if (request.method !== 'GET') return json({ error: 'Method unavailable.' }, 405);
-    if (pathname === '/' || pathname === '/browser-review') return reply(assets.markup, 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    const noStore = { 'Cache-Control': 'no-store' };
+    if (pathname === '/' || pathname === '/browser-review') return reply(assets.storageMarkup, 'text/html; charset=utf-8', noStore);
+    if (pathname === '/sample-review') return reply(assets.markup, 'text/html; charset=utf-8', noStore);
+    if (pathname === '/storage.js') return reply(assets.storageScript, 'text/javascript; charset=utf-8', noStore);
     if (pathname === '/demo.js' || pathname === '/live-demo.js') {
       return reply(assets.browserScript, 'text/javascript; charset=utf-8', { 'Cache-Control': 'no-store' });
     }
     if (pathname === '/demo.css') return reply(assets.stylesheet, 'text/css; charset=utf-8');
-    if (pathname === videoPath) return reply(Uint8Array.from(atob(assets.video), value => value.charCodeAt(0)), 'video/mp4');
-    const frame = frames.find(candidate => candidate.path === pathname);
-    if (frame) return reply(Uint8Array.from(atob(assets[frame.asset]), value => value.charCodeAt(0)), 'image/jpeg');
+    if (Object.hasOwn(assets.media, pathname)) {
+      const { base64, type } = assets.media[pathname];
+      return reply(decode(base64), type);
+    }
     if (pathname === '/api/demo') return json(info);
+    if (pathname === '/api/storage') return json(storageOverview);
     return json({ error: 'Demo route unavailable.' }, 404);
   },
 };

@@ -1,0 +1,90 @@
+{
+  "source": "illustrative_storage",
+  "volumes": [
+    {
+      "name": "Your Mac",
+      "used_bytes": 118400000000,
+      "capacity_bytes": 128000000000
+    },
+    {
+      "name": "iCloud",
+      "used_bytes": 192600000000,
+      "capacity_bytes": 200000000000
+    }
+  ],
+  "files": [
+    {
+      "file_id": "synthetic-birthday-8b6d162c803d8e0b",
+      "name": "Synthetic Birthday.mp4",
+      "bytes": 653190,
+      "sha256": "8b6d162c803d8e0bb7bc1823bf3c75e340ceaa1292e238f06144b441d05a46e4",
+      "asset": "birthday.mp4",
+      "asset_path": "/fixtures/synthetic-birthday.mp4",
+      "content_type": "video/mp4",
+      "kind": "Video",
+      "locations": [
+        "Your Mac",
+        "iCloud"
+      ],
+      "folder": "Family videos",
+      "date": "2026-11-26",
+      "frames": [
+        {
+          "asset": "birthday-2s.jpg",
+          "time_ms": 2000
+        },
+        {
+          "asset": "birthday-8s.jpg",
+          "time_ms": 8458
+        },
+        {
+          "asset": "birthday-10s.jpg",
+          "time_ms": 10083
+        }
+      ]
+    },
+    {
+      "file_id": "synthetic-birthday-short-edit",
+      "name": "Birthday short edit.mp4",
+      "asset": "birthday-short.mp4",
+      "asset_path": "/fixtures/birthday-short.mp4",
+      "content_type": "video/mp4",
+      "kind": "Video",
+      "locations": [
+        "Your Mac",
+        "iCloud"
+      ],
+      "folder": "Family videos",
+      "date": "2026-11-28",
+      "frames": [
+        {
+          "asset": "birthday-short-2s.jpg",
+          "time_ms": 1875
+        }
+      ],
+      "bytes": 233594,
+      "sha256": "ac25093db13f00c8d7f3853dc24132752e4391a61fb9bc2c4abfd168586d8f38"
+    },
+    {
+      "file_id": "synthetic-annotated-family-photo",
+      "name": "Family photo — annotated.jpg",
+      "asset": "family-photo.jpg",
+      "asset_path": "/fixtures/family-photo.jpg",
+      "content_type": "image/jpeg",
+      "kind": "Photo",
+      "locations": [
+        "iCloud"
+      ],
+      "folder": "Family photos",
+      "date": "2026-11-28",
+      "frames": [
+        {
+          "asset": "family-photo.jpg",
+          "time_ms": null
+        }
+      ],
+      "bytes": 26103,
+      "sha256": "8c80111a64e0f443daf5bb8b14134d84d5a6bf9ff16f33479b915b541e4d7cb9"
+    }
+  ]
+}
