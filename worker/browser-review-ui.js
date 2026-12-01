@@ -171,7 +171,7 @@ function runUpload(config) {
 
 export function browserReviewPage(config) {
   return page('Review large files', `<h1>Review large files</h1>
-<p>Choose the files you want Ember to review. MakeRoom starts with the largest and keeps the evidence with each file.</p>
+<p>Choose the files to review. MakeRoom starts with the largest and keeps the evidence with each file.</p>
 <section><form>
 <label for="files">Files to review</label>
 <input type="file" id="files" name="files" accept=".mp4,.pdf,.jpg,.jpeg,.png" multiple>
@@ -209,8 +209,8 @@ ${card.coverage_note ? '<p class="subtle">' + escape(card.coverage_note) + '</p>
 ${ready ? `<details class="record"><summary>Review details</summary>
 <ul>${card.details.map(detail => '<li>' + escape(detail) + '</li>').join('')}</ul>
 <dl>
-<dt>File ID</dt><dd>${escape(row.file_id)}</dd><dt>Model</dt><dd>${escape(card.model)}</dd>
-<dt>Input SHA-256</dt><dd>${escape(card.input_sha256)}</dd><dt>Response ID</dt><dd>${escape(card.response_id)}</dd>
+<dt>File ID</dt><dd>${escape(row.file_id)}</dd><dt>MakeRoom review ID</dt><dd>${escape(row.id)}</dd>
+<dt>Input SHA-256</dt><dd>${escape(card.input_sha256)}</dd>
 </dl></details>` : ''}
 <p><a href="/browser-review/jobs/${escape(row.id)}">Open JSON receipt</a></p>`);
 }

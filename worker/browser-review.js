@@ -52,7 +52,7 @@ function validFileHeader(bytes, type) {
 async function start(env, payload, Problem) {
   const { approved, size, content_type: type, source_id: source } = payload;
   const name = typeof payload.name === 'string' ? payload.name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 220) : '';
-  if (approved !== true) throw new Problem(422, 'Approve sending this file to Ember before starting.');
+  if (approved !== true) throw new Problem(422, 'Approve sending this file for analysis before starting.');
   if (!name || !Number.isSafeInteger(size) || size < 24 || size > MAX_BYTES || !Object.hasOwn(types, type)) {
     throw new Problem(422, 'Choose an MP4, PDF, JPEG, or PNG up to 1 GiB.');
   }
@@ -195,7 +195,7 @@ async function analyzeFile(token, fileId, Problem, prompt = VIDEO_PROMPT, timeou
       text: { format: { type: 'json_schema', name: 'makeroom_browser_evidence', strict: true, schema: evidenceSchema } },
     }),
   }, timeout, Problem);
-  return checkedJSON(response, 'Ember', Problem);
+  return checkedJSON(response, 'Review service', Problem);
 }
 
 async function deleteMetaFile(token, fileId, Problem) {
@@ -219,7 +219,7 @@ function evidence(data, row, sha, metaBytes, started, cost, Problem) {
     .flatMap(item => item.content || []).filter(item => item.type === 'output_text').map(item => item.text).join('');
   const reply = JSON.parse(content);
   const summary = clean(reply.summary, 420), keepReason = clean(reply.keep_reason, 500);
-  if (!summary || !keepReason) throw new Problem(422, 'Ember did not return a usable preview.');
+  if (!summary || !keepReason) throw new Problem(422, 'The review did not return a usable preview.');
   const quote = clean(reply.quote, 600) || null;
   const start = reply.speech_start_ms, end = reply.speech_end_ms;
   const pdf = row.content_type === 'application/pdf';
@@ -254,7 +254,7 @@ async function analyze(env, row, bill, Problem) {
       await env.DB.prepare('UPDATE browser_reviews SET meta_file_id=? WHERE id=?').bind(id, row.id).run();
     }, Problem);
     const spendKey = 'browser:' + row.id;
-    if (!await reserveSpend(env, spendKey)) throw new Problem(429, 'The planned Ember budget has been reached.');
+    if (!await reserveSpend(env, spendKey)) throw new Problem(429, 'The planned review budget has been reached.');
     submittedForAnalysis = true;
     const data = await analyzeFile(token, metaFileId, Problem);
     const cost = bill(data.usage);
@@ -263,7 +263,7 @@ async function analyze(env, row, bill, Problem) {
     status = 'ready';
   } catch (error) {
     status = submittedForAnalysis || [413, 429].includes(error?.status) ? 'review' : 'retry_upload';
-    receipt = { message: error instanceof Problem ? error.message : 'Could not complete this Ember review.' };
+    receipt = { message: error instanceof Problem ? error.message : 'Could not complete this review.' };
   } finally {
     const removedFromMeta = await deleteMetaFile(token, metaFileId, Problem);
     const stagingRemoved = status !== 'retry_upload'

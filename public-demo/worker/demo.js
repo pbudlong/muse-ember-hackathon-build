@@ -18,18 +18,18 @@ async function request(path, options) {
 const time = milliseconds => (milliseconds / 1000).toFixed(1) + 's';
 
 async function showReview(file) {
-  status.textContent = 'Verifying the upload and running Ember…';
+  status.textContent = 'Verifying and reviewing the video…';
   get('result').hidden = true;
   const response = await request('/api/demo/review', {
     method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: file,
   });
   receipt = await response.json();
-  if (receipt.analysis_mode !== 'live_ember' || !receipt.evidence?.response_id) {
-    throw new Error('A fresh Ember result did not arrive. Reload the demo and try again.');
+  if (receipt.analysis_mode !== 'live_review' || receipt.status !== 'ready' || !receipt.upload_verified) {
+    throw new Error('The review did not finish. Reload the demo and try again.');
   }
   const evidence = receipt.evidence;
   status.textContent = 'Upload verified';
-  get('scope').textContent = evidence.scope_label + ' · Live Ember result';
+  get('scope').textContent = evidence.scope_label + ' · Live review';
   get('description').textContent = evidence.summary;
   const quote = get('quote');
   quote.hidden = !evidence.quote;
@@ -37,20 +37,17 @@ async function showReview(file) {
   quote.textContent = evidence.quote ? '“' + evidence.quote + '”' + (timeline ? ' · ' + time(timeline.start_ms) + '–' + time(timeline.end_ms) : '') : '';
   get('reason').textContent = evidence.keep_reason;
   get('still').closest('figure').hidden = !evidence.still_path;
-  get('details').querySelector('summary').textContent = evidence.still_path ? 'Show source frame and receipt' : 'Show Ember receipt';
+  get('details').querySelector('summary').textContent = evidence.still_path ? 'Show source frame and receipt' : 'Show review receipt';
   if (evidence.still_path) {
     get('still').src = evidence.still_path;
     const link = document.createElement('a');
     link.href = evidence.still_path;
     link.textContent = 'Source still at ' + time(evidence.still_time_ms);
-    const note = evidence.still_in_speech_range === false ? ' · Outside Ember’s estimated speech range' : '';
+    const note = evidence.still_in_speech_range === false ? ' · Outside the estimated speech range' : '';
     get('frame-time').replaceChildren(link, note);
   }
-  const responseID = 'Ember response ' + evidence.response_id;
-  const responseLabel = get('response-id');
-  if (responseLabel) responseLabel.textContent = responseID;
-  get('transfer').textContent = 'Transfer receipt ' + receipt.transfer_id + (responseLabel ? '' : ' · ' + responseID);
-  copy.textContent = 'Copy JSON receipt';
+  get('transfer').textContent = 'MakeRoom review ID ' + receipt.transfer_id;
+  copy.textContent = 'Copy review receipt';
   get('result').hidden = false;
 }
 

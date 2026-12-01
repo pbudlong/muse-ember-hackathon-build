@@ -9,7 +9,7 @@ const reviewPath = '/api/demo/review';
 const info = {
   file_id: fixture.file_id, name: fixture.name, bytes: fixture.bytes, sha256: fixture.sha256,
   video_path: videoPath, review_path: reviewPath,
-  review_method: 'POST', review_content_type: 'video/mp4', analysis_mode: 'live_ember',
+  review_method: 'POST', review_content_type: 'video/mp4', analysis_mode: 'live_review',
 };
 const protect = {
   'X-Content-Type-Options': 'nosniff',
@@ -31,10 +31,10 @@ async function liveEvidence(input, env) {
   const [key, siteToken, origin] = await Promise.all([
     secret(env.MAKEROOM_PUBLIC_DEMO_TOKEN), secret(env.MAKEROOM_PRIVATE_SITE_TOKEN), secret(env.MAKEROOM_PRIVATE_ORIGIN),
   ]);
-  if (!key || !siteToken || !origin) return { error: 'Live Ember is unavailable.', status: 503 };
+  if (!key || !siteToken || !origin) return { error: 'Live reviews are temporarily unavailable.', status: 503 };
   try {
     const url = new URL('/service/public-demo/review', origin);
-    if (url.protocol !== 'https:') return { error: 'Live Ember is unavailable.', status: 503 };
+    if (url.protocol !== 'https:') return { error: 'Live reviews are temporarily unavailable.', status: 503 };
     const response = await fetch(url, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(45_000), body: input,
       headers: {
@@ -42,7 +42,7 @@ async function liveEvidence(input, env) {
         'OAI-Sites-Authorization': 'Bearer ' + siteToken,
       },
     });
-    if (response.status === 429) return { error: 'The live demo reached its Ember budget.', status: 429 };
+    if (response.status === 429) return { error: 'The demo has reached its live review limit.', status: 429 };
     if (!response.ok) {
       const type = response.headers.get('Content-Type') || '';
       const providerCode = type.includes('text/plain') ? (await response.text()).match(/error code: (\d{4,5})/i)?.[1] : null;
@@ -99,11 +99,19 @@ async function review(request, env) {
   const frame = frames.reduce((closest, candidate) =>
     Math.abs(candidate.time - center) < Math.abs(closest.time - center) ? candidate : closest);
   const inSpeechRange = timeline ? frame.time >= timeline.start_ms && frame.time <= timeline.end_ms : null;
+  const transferId = crypto.randomUUID();
+  console.info('Public demo review complete', {
+    review_id: transferId, model_response_id: evidence.response_id, elapsed_ms: evidence.elapsed_ms,
+  });
+  const { summary, keep_reason, quote, scope_label } = evidence;
   return json({
-    transfer_id: crypto.randomUUID(), status: 'ready', upload_verified: true,
+    transfer_id: transferId, status: 'ready', upload_verified: true,
     name: fixture.name, file_id: fixture.file_id, bytes: position, sha256: hash,
-    analysis_mode: 'live_ember',
-    evidence: { ...evidence, still_path: frame.path, still_time_ms: frame.time, still_in_speech_range: inSpeechRange },
+    analysis_mode: 'live_review',
+    evidence: {
+      summary, keep_reason, quote, timeline, scope_label,
+      still_path: frame.path, still_time_ms: frame.time, still_in_speech_range: inSpeechRange,
+    },
   });
 }
 

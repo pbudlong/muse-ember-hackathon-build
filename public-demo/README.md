@@ -1,6 +1,6 @@
 # MakeRoom public demo
 
-This signed-out demo verifies the public synthetic MP4 by size and SHA-256. The server sends only those bytes to the private MakeRoom service for a fresh Files API upload and Ember analysis. It returns the model response ID, quote, and timing to the matching file. The preview shows a timestamped still from the synthetic source and labels any still outside Ember’s estimated speech range.
+This signed-out demo verifies the public synthetic MP4 by size and SHA-256. The server sends only those bytes to the private MakeRoom service for a fresh Files API upload and Ember analysis. The public result contains the MakeRoom review ID, quote, speech timing, source still, and keep reason. Operator logs correlate the MakeRoom review ID with the model response ID.
 
 Run `node scripts/build.mjs` to bundle the Worker. For a scripted check, download `/fixtures/synthetic-birthday.mp4`, then send its bytes as a `video/mp4` body to `POST /api/demo/review`. `/api/demo` describes the fixture and route without a sign-in.
 
