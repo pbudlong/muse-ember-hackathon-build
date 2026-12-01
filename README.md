@@ -16,9 +16,9 @@ MakeRoom helps people free space on their Mac and in iCloud while preserving fil
 
 ## Run the prototype
 
-### Signed-out demo
+### Signed-out live demo
 
-Open the [public MakeRoom demo](https://makeroom-demo.pete887281.chatgpt.site/browser-review) to verify the bundled synthetic video upload and view the saved Ember evidence. Build instructions are in [public-demo](public-demo/README.md).
+Open the [public MakeRoom demo](https://makeroom-demo.pete887281.chatgpt.site/browser-review) to send the approved synthetic MP4 through the Files API and get a fresh Ember result. Build instructions are in [public-demo](public-demo/README.md).
 
 ### Review large files in the browser
 
@@ -27,6 +27,8 @@ Open `/browser-review` on the signed-in, owner-private MakeRoom Site. Choose up 
 This flow uses D1 as `DB`, private R2 as `REVIEW_INPUTS`, and the server-side `MODEL_API_KEY`. Set `"r2": "REVIEW_INPUTS"` in the private hosting manifest and apply migration `0005_browser_reviews.sql`. The browser can stage up to 1 GiB in bounded parts. MakeRoom streams the completed upload to the Meta Files API, verifies the returned byte count, and reviews the file ID with Ember. The receipt records a SHA-256 digest and spend. A synthetic 110 MB file completed the live route. A staged 1 GB file received HTTP 413 from the Files API route. A size rejection leaves the row in Review and clears its staged input. Successful reviews clear their temporary inputs and expire after two hours.
 
 Muse's signed-out browser reaches the Site's owner sign-in gate. Muse can use built-in Mac file access to read a downloaded synthetic receipt and attach the evidence to the corresponding ranked file. This flow requires no MakeRoom connector or installed helper. Use synthetic inputs for all public materials.
+
+The separate signed-out demo sends its fixed synthetic clip to the authenticated `/service/public-demo/review` route. Set `MAKEROOM_PUBLIC_DEMO_TOKEN` in the private runtime to enable it. The route checks the exact file digest, reuses the Files API and Ember integration, and records usage in the same Ember credits ledger.
 
 ### Earlier paired diagnostics
 

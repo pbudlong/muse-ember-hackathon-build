@@ -18,7 +18,7 @@ async function request(path, options) {
 const time = milliseconds => (milliseconds / 1000).toFixed(1) + 's';
 
 async function showReview(file) {
-  status.textContent = 'Verifying the synthetic upload…';
+  status.textContent = 'Verifying the upload and running Ember…';
   get('result').hidden = true;
   const response = await request('/api/demo/review', {
     method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: file,
@@ -26,12 +26,20 @@ async function showReview(file) {
   receipt = await response.json();
   const evidence = receipt.evidence;
   status.textContent = 'Upload verified';
-  get('scope').textContent = evidence.scope_label + ' · Saved Ember result';
+  get('scope').textContent = evidence.scope_label + ' · Live Ember result';
   get('description').textContent = evidence.summary;
-  get('quote').textContent = '“' + evidence.quote + '” · ' + time(evidence.timeline.start_ms) + '–' + time(evidence.timeline.end_ms);
+  const quote = get('quote');
+  quote.hidden = !evidence.quote;
+  const timeline = evidence.timeline;
+  quote.textContent = evidence.quote ? '“' + evidence.quote + '”' + (timeline ? ' · ' + time(timeline.start_ms) + '–' + time(timeline.end_ms) : '') : '';
   get('reason').textContent = evidence.keep_reason;
-  get('still').src = evidence.still_path;
-  get('frame-time').textContent = 'Source frame at ' + time(evidence.still_time_ms);
+  get('source-frame').hidden = !evidence.still_path;
+  get('receipt-toggle').textContent = evidence.still_path ? 'Show source frame and receipt' : 'Show Ember receipt';
+  if (evidence.still_path) {
+    get('still').src = evidence.still_path;
+    get('frame-time').textContent = 'Source frame at ' + time(evidence.still_time_ms);
+  }
+  get('response-id').textContent = 'Ember response ' + evidence.response_id;
   get('transfer').textContent = 'Transfer receipt ' + receipt.transfer_id;
   copy.textContent = 'Copy JSON receipt';
   get('result').hidden = false;

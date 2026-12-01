@@ -1,11 +1,14 @@
 const { fixture } = assets;
 const videoPath = '/fixtures/synthetic-birthday.mp4';
-const stillPath = '/fixtures/birthday-2s.jpg';
+const frames = [
+  { path: '/fixtures/birthday-2s.jpg', time: 2000, asset: 'still' },
+  { path: '/fixtures/birthday-10s.jpg', time: 10083, asset: 'laterStill' },
+];
 const reviewPath = '/api/demo/review';
 const info = {
   file_id: fixture.file_id, name: fixture.name, bytes: fixture.bytes, sha256: fixture.sha256,
   video_path: videoPath, review_path: reviewPath,
-  review_method: 'POST', review_content_type: 'video/mp4', analysis_mode: 'saved_ember_result',
+  review_method: 'POST', review_content_type: 'video/mp4', analysis_mode: 'live_ember',
 };
 const protect = {
   'X-Content-Type-Options': 'nosniff',
@@ -21,7 +24,36 @@ function json(body, status) {
   return reply(JSON.stringify(body), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' }, status);
 }
 
-async function review(request) {
+const secret = async value => typeof value === 'string' ? value.trim() : await value?.get?.();
+
+async function liveEvidence(input, env) {
+  const [key, siteToken, origin] = await Promise.all([
+    secret(env.MAKEROOM_PUBLIC_DEMO_TOKEN), secret(env.MAKEROOM_PRIVATE_SITE_TOKEN), secret(env.MAKEROOM_PRIVATE_ORIGIN),
+  ]);
+  if (!key || !siteToken || !origin) return { error: 'Live Ember is unavailable.', status: 503 };
+  try {
+    const url = new URL('/service/public-demo/review', origin);
+    if (url.protocol !== 'https:') return { error: 'Live Ember is unavailable.', status: 503 };
+    const response = await fetch(url, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000), body: input,
+      headers: {
+        'Content-Type': 'video/mp4', Authorization: 'Bearer ' + key,
+        'OAI-Sites-Authorization': 'Bearer ' + siteToken,
+      },
+    });
+    if (response.status === 429) return { error: 'The live demo reached its Ember budget.', status: 429 };
+    if (!response.ok) return { error: 'Ember could not complete the live review. Try again.', status: 502 };
+    const evidence = await response.json();
+    if (evidence.input_sha256 !== fixture.sha256 || evidence.files_api_bytes !== fixture.bytes || !evidence.response_id) {
+      return { error: 'The live result could not be verified against the synthetic upload.', status: 502 };
+    }
+    return { evidence };
+  } catch {
+    return { error: 'Ember could not complete the live review. Try again.', status: 502 };
+  }
+}
+
+async function review(request, env) {
   const expected = fixture.bytes;
   const type = request.headers.get('Content-Type');
   const length = request.headers.get('Content-Length');
@@ -53,24 +85,29 @@ async function review(request) {
   if (position !== expected || hash !== fixture.sha256) {
     return json({ error: 'The upload did not match the synthetic fixture.' }, 422);
   }
+  const { evidence, error, status } = await liveEvidence(input, env);
+  if (!evidence) return json({ error }, status);
+  const timeline = evidence.timeline;
+  const frame = timeline && frames.find(candidate => candidate.time >= timeline.start_ms && candidate.time <= timeline.end_ms);
   return json({
     transfer_id: crypto.randomUUID(), status: 'ready', upload_verified: true,
     name: fixture.name, file_id: fixture.file_id, bytes: position, sha256: hash,
-    analysis_mode: 'saved_ember_result',
-    evidence: { ...fixture.evidence, still_path: stillPath, still_time_ms: 2000 },
+    analysis_mode: 'live_ember',
+    evidence: { ...evidence, still_path: frame?.path ?? null, still_time_ms: frame?.time ?? null },
   });
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (request.method === 'POST' && pathname === reviewPath) return review(request);
+    if (request.method === 'POST' && pathname === reviewPath) return review(request, env);
     if (request.method !== 'GET') return json({ error: 'Method unavailable.' }, 405);
     if (pathname === '/' || pathname === '/browser-review') return reply(assets.markup, 'text/html; charset=utf-8');
     if (pathname === '/demo.js') return reply(assets.browserScript, 'text/javascript; charset=utf-8');
     if (pathname === '/demo.css') return reply(assets.stylesheet, 'text/css; charset=utf-8');
     if (pathname === videoPath) return reply(Uint8Array.from(atob(assets.video), value => value.charCodeAt(0)), 'video/mp4');
-    if (pathname === stillPath) return reply(Uint8Array.from(atob(assets.still), value => value.charCodeAt(0)), 'image/jpeg');
+    const frame = frames.find(candidate => candidate.path === pathname);
+    if (frame) return reply(Uint8Array.from(atob(assets[frame.asset]), value => value.charCodeAt(0)), 'image/jpeg');
     if (pathname === '/api/demo') return json(info);
     return json({ error: 'Demo route unavailable.' }, 404);
   },

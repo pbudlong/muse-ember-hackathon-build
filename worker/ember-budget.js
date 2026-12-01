@@ -1,6 +1,8 @@
 const RESERVATION = 320_000;
 const PLANNED_BUDGET = 8_000_000;
 const CREDIT_LIMIT = 10_000_000;
+const DEMO_RESERVATION = 20_800;
+const DEMO_BUDGET = 250_000;
 const TIME_ZONE = 'America/Los_Angeles';
 const localDate = new Intl.DateTimeFormat('en-US', {
   timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -16,11 +18,17 @@ function pacificDay(now) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-export async function reserveSpend(env, key) {
+export async function reserveSpend(env, key, { publicDemo = false } = {}) {
+  const amount = publicDemo ? DEMO_RESERVATION : RESERVATION;
+  const demoLimit = publicDemo
+    ? "AND (SELECT COALESCE(SUM(microdollars), 0) FROM ember_spend WHERE review_id LIKE 'public-demo:%') + ? <= ?"
+    : '';
+  const budgets = publicDemo ? [amount, PLANNED_BUDGET, amount, DEMO_BUDGET] : [amount, PLANNED_BUDGET];
   return env.DB.prepare(
     `INSERT INTO ember_spend (review_id, microdollars, usage_day)
-     SELECT ?, ?, ? WHERE (SELECT COALESCE(SUM(microdollars), 0) FROM ember_spend) + ? <= ? RETURNING review_id`,
-  ).bind(key, RESERVATION, pacificDay(new Date()), RESERVATION, PLANNED_BUDGET).first();
+     SELECT ?, ?, ? WHERE (SELECT COALESCE(SUM(microdollars), 0) FROM ember_spend) + ? <= ?
+     ${demoLimit} RETURNING review_id`,
+  ).bind(key, amount, pacificDay(new Date()), ...budgets).first();
 }
 
 export async function recordSpend(env, key, trace) {
