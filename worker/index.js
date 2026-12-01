@@ -1,6 +1,7 @@
 import { storageContract, storageRoute } from './storage.js';
 import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-budget.js';
 import { fileEvidenceContract, reviewStorageFile } from './file-evidence.js';
+import { browserReviewRoute } from './browser-review.js';
 
 const FIXTURE = {
   id: 'V01',
@@ -552,6 +553,9 @@ export default {
       const path = url.pathname;
       const get = request.method === 'GET';
       const post = request.method === 'POST';
+      if (path === '/browser-review' || path.startsWith('/browser-review/')) {
+        return await browserReviewRoute(request, env, path, { body, bill, json, noCache, Problem });
+      }
       if (post && path === '/operator/video-benchmark') return await benchmarkVideo(request, env);
       if (get && path === '/') return json({ service: 'MakeRoom', milestone: 'Birthday evidence' });
       // These routes are behind the owner-only Sites gateway.

@@ -16,6 +16,16 @@ MakeRoom helps people free space on their Mac and in iCloud while preserving fil
 
 ## Run the prototype
 
+### Review large files in the browser
+
+Open `/browser-review` on the signed-in, owner-private MakeRoom Site. Choose up to 100 approved MP4, PDF, JPEG, or PNG files. The page shows the ten largest selected files first and sends supported files in that order. Expand **Why keep it** under a file, or download the ranked JSON results for Muse to read. Use the inventory entry's source ID when available. Match imported results by filename and byte count only when that pair is unique.
+
+This flow uses D1 as `DB`, private R2 as `REVIEW_INPUTS`, and the server-side `MODEL_API_KEY`. Set `"r2": "REVIEW_INPUTS"` in the private hosting manifest and apply migration `0005_browser_reviews.sql`. The browser can stage up to 1 GiB in bounded parts. MakeRoom streams the completed upload to the Meta Files API, verifies the returned byte count, and reviews the file ID with Ember. The receipt records a SHA-256 digest and spend. A synthetic 110 MB file completed the live route. A staged 1 GB file received HTTP 413 from the Files API route. A size rejection leaves the row in Review and clears its staged input. Successful reviews clear their temporary inputs and expire after two hours.
+
+Muse's signed-out browser reaches the Site's owner sign-in gate. Muse can use built-in Mac file access to read a downloaded synthetic receipt and attach the evidence to the corresponding ranked file. This flow requires no MakeRoom connector or installed helper. Use synthetic inputs for all public materials.
+
+### Earlier paired diagnostics
+
 1. Attach a D1 database as `DB` to an owner-private Sites project and apply the migrations under `drizzle/`. Put your project configuration in `.openai/hosting.json` and keep that file private.
 2. Set the keys listed in `.env.example` as hosted runtime secrets. Run `pnpm install --frozen-lockfile` and `pnpm build` to stage the bundled Worker. The image and connector API are under the same private Site origin.
 3. Pair the storage worker with `python3 -Bu storage/poll.py`. Supply one JSON line over an echo-disabled stdin with `origin`, `sites_token` and `storage_token`. Run the media worker with `python3 -Bu processor/run.py` using `origin`, `sites_token` and `media_token`. The media worker requires macOS and the Swift command-line tools. Use the private Site origin you control.
