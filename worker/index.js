@@ -21,6 +21,7 @@ const REVIEW_PATH = new RegExp('^/reviews/(' + ID + ')$');
 const SOURCE_PATH = new RegExp('^/reviews/(' + ID + ')/(source|recheck-source)$');
 const STILL_PATH = new RegExp('^/reviews/(' + ID + ')/source-still\\.jpg$');
 const WORKER_PATH = new RegExp('^/media-worker/jobs/(' + ID + ')/(media|recheck|frame|fail)$');
+const GUEST_REVIEW_PREFIX = '/service/guest-review';
 const PROMPT = `Analyze this one video, including its embedded soundtrack. File ID is V01.
 Return a chronological timestamped transcript of the audible words. Use neutral speaker
 labels like Voice 1 and Voice 2. Identify a personal greeting from a distinct voice
@@ -554,6 +555,22 @@ export default {
       const path = url.pathname;
       const get = request.method === 'GET';
       const post = request.method === 'POST';
+      if (path.startsWith(GUEST_REVIEW_PREFIX + '/')) {
+        const configured = env.MAKEROOM_PUBLIC_DEMO_TOKEN;
+        const key = typeof configured === 'string' ? configured.trim() : await configured?.get?.();
+        authorize(request, key);
+        const token = request.headers.get('X-MakeRoom-Guest');
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw new Problem(401, 'Open the private review from MakeRoom.');
+        const guest = await digest(new TextEncoder().encode(token));
+        const target = path.slice(GUEST_REVIEW_PREFIX.length);
+        if (target === WORKSPACE_PATH || target.startsWith(WORKSPACE_PATH + '/')) {
+          return await nativeStorageRoute(request, env, target, { body, json, noCache, Problem }, guest);
+        }
+        if (target === '/browser-review/jobs' || target.startsWith('/browser-review/jobs/')) {
+          return await browserReviewRoute(request, env, target, { body, bill, json, noCache, Problem }, guest);
+        }
+        throw new Problem(404, 'This review action is unavailable.');
+      }
       if (path === WORKSPACE_PATH || path.startsWith(WORKSPACE_PATH + '/')) {
         return await nativeStorageRoute(request, env, path, { body, json, noCache, Problem });
       }

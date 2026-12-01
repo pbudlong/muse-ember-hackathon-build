@@ -2,7 +2,7 @@
 
 The public MakeRoom workspace uses example storage totals and synthetic files. It opens with the Mac and iCloud overview and the largest sample files in order. Starting the storage review prepares each file’s preview on its matching row. The source images are frames from the sample videos or the sample photo itself.
 
-**Review my Mac and iCloud** opens the owner-private storage workspace for a real review. The public page does not receive any real inventory or file contents.
+**Review my Mac and iCloud** opens a private workspace in the same browser without a separate sign-in. An expiring, HttpOnly, host-only cookie scopes requests to that browser, while the server verifies ownership of every inventory and file-review request before forwarding it to storage. The shared public sample view never displays private inventory or file contents.
 
 Run `node scripts/build.mjs` to bundle the Worker. `/storage.json` returns the sample inventory and review actions. The server sends the exact bundled bytes for a fresh Files API upload and Ember analysis. Private verification checks each file’s length and SHA-256. Operator logs correlate the MakeRoom review ID with the model response ID. `/sample-review` remains available for the focused synthetic MP4 diagnostic.
 

@@ -28,11 +28,25 @@ const evidenceSchema = {
 };
 const encoder = new TextEncoder();
 const storageKey = id => 'browser-reviews/' + id;
+const guestSpendKey = id => 'public-demo:guest:' + id;
+const releaseGuestSpend = (env, id) => env.DB.prepare('DELETE FROM ember_spend WHERE review_id=? AND confirmed=0')
+  .bind(guestSpendKey(id)).run();
 const result = row => ({
   id: row.id, file_id: row.source_id || row.id, name: row.name, bytes: row.size,
   status: row.status, evidence: row.result ? JSON.parse(row.result) : null,
   result_path: '/browser-review/results/' + row.id,
 });
+
+function reviewResult(row, guest) {
+  const review = result(row);
+  if (!guest) return review;
+  const { id, file_id, name, bytes, status, evidence } = review;
+  const details = evidence && Object.fromEntries(
+    ['summary', 'keep_reason', 'quote', 'timeline', 'page', 'scope_label', 'coverage_note', 'message']
+      .filter(key => Object.hasOwn(evidence, key)).map(key => [key, evidence[key]]),
+  );
+  return { id, file_id, name, bytes, status, evidence: details };
+}
 const html = (markup, headers) => new Response(markup, { headers: {
   ...headers, 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff',
   'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -48,7 +62,7 @@ function validFileHeader(bytes, type) {
   return bytes.slice(0, 8).join(',') === '137,80,78,71,13,10,26,10';
 }
 
-async function start(env, payload, Problem) {
+async function start(env, payload, Problem, guest) {
   const { approved, size, content_type: type, source_id: source } = payload;
   const name = typeof payload.name === 'string' ? payload.name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 220) : '';
   if (approved !== true) throw new Problem(422, 'Approve sending this file for analysis before starting.');
@@ -58,24 +72,31 @@ async function start(env, payload, Problem) {
   const id = crypto.randomUUID();
   const sourceId = typeof source === 'string' && /^[\w.-]{1,128}$/.test(source) ? source : null;
   const workspace = payload.workspace_id ?? null;
-  const file = workspace !== null ? await workspaceUploadSource(env, workspace, sourceId, name, size, type, Problem) : null;
+  if (guest && workspace === null) throw new Problem(422, 'Start a private storage review before attaching files.');
+  const file = workspace !== null ? await workspaceUploadSource(env, workspace, sourceId, name, size, type, Problem, guest) : null;
   const existing = workspace === null ? null : await env.DB.prepare(
     'SELECT id, source_id, name, size, status FROM browser_reviews WHERE workspace_id=? AND source_id=?',
   ).bind(workspace, sourceId).first();
-  if (existing) return { ...result(existing), part_bytes: PART_BYTES };
-  const upload = await env.REVIEW_INPUTS.createMultipartUpload(storageKey(id), { httpMetadata: { contentType: type } });
+  if (existing) return { ...reviewResult(existing, guest), part_bytes: PART_BYTES };
+  if (guest && !await reserveSpend(env, guestSpendKey(id), { publicDemo: true })) {
+    throw new Problem(429, 'The app has reached its live review limit. The storage list is still available.');
+  }
+  let upload;
   try {
+    upload = await env.REVIEW_INPUTS.createMultipartUpload(storageKey(id), { httpMetadata: { contentType: type } });
     const row = await env.DB.prepare(
       `INSERT OR IGNORE INTO browser_reviews (id, created, name, source_id, size, content_type, upload_id, status, workspace_id, expected_sha256)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?) RETURNING *`,
     ).bind(id, Date.now(), name, sourceId, size, type, upload.uploadId, workspace, file?.sha256 ?? null).first();
-    if (row) return { ...result(row), part_bytes: PART_BYTES };
+    if (row) return { ...reviewResult(row, guest), part_bytes: PART_BYTES };
     const current = await env.DB.prepare('SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=?').bind(workspace, sourceId).first();
     if (!current) throw new Problem(409, 'This review could not be started.');
     await upload.abort().catch(() => {});
-    return { ...result(current), part_bytes: PART_BYTES };
+    if (guest) await releaseGuestSpend(env, id);
+    return { ...reviewResult(current, guest), part_bytes: PART_BYTES };
   } catch (error) {
-    await upload.abort().catch(() => {});
+    await upload?.abort().catch(() => {});
+    if (guest) await releaseGuestSpend(env, id);
     throw error;
   }
 }
@@ -90,7 +111,15 @@ async function uploadPart(request, env, row, part, Problem) {
   return multipart.uploadPart(part, request.body);
 }
 
-async function complete(env, row, suppliedParts, Problem) {
+async function rejectUpload(env, row, message, guest, Problem) {
+  await env.REVIEW_INPUTS.delete(storageKey(row.id));
+  await env.DB.prepare("UPDATE browser_reviews SET status='review', result=? WHERE id=? AND status='uploading'")
+    .bind(JSON.stringify({ message }), row.id).run();
+  if (guest) await releaseGuestSpend(env, row.id);
+  throw new Problem(422, message);
+}
+
+async function complete(env, row, suppliedParts, Problem, guest) {
   if (row.status !== 'uploading') return row;
   const count = Math.ceil(row.size / PART_BYTES);
   const parts = Array.isArray(suppliedParts) ? [...suppliedParts].sort((a, b) => a?.partNumber - b?.partNumber) : [];
@@ -109,13 +138,11 @@ async function complete(env, row, suppliedParts, Problem) {
     }
   }
   if (stored.size !== row.size) {
-    await env.REVIEW_INPUTS.delete(key);
-    throw new Problem(422, 'The completed upload does not match the approved size.');
+    return rejectUpload(env, row, 'The completed upload does not match the approved size.', guest, Problem);
   }
   const first = await env.REVIEW_INPUTS.get(key, { range: { offset: 0, length: 16 } });
   if (!first || !validFileHeader(new Uint8Array(await first.arrayBuffer()), row.content_type)) {
-    await env.REVIEW_INPUTS.delete(key);
-    throw new Problem(422, 'The file contents do not match the selected format.');
+    return rejectUpload(env, row, 'The file contents do not match the selected format.', guest, Problem);
   }
   if (row.expected_sha256) {
     const source = await env.REVIEW_INPUTS.get(key);
@@ -124,10 +151,7 @@ async function complete(env, row, suppliedParts, Problem) {
     await source.body.pipeTo(check);
     const hash = Array.from(new Uint8Array(await check.digest), byte => byte.toString(16).padStart(2, '0')).join('');
     if (hash !== row.expected_sha256) {
-      await env.REVIEW_INPUTS.delete(key);
-      await env.DB.prepare("UPDATE browser_reviews SET status='review', result=? WHERE id=? AND status='uploading'")
-        .bind(JSON.stringify({ message: 'The file’s bytes do not match the approved source.' }), row.id).run();
-      throw new Problem(422, 'The file’s bytes do not match the approved source.');
+      return rejectUpload(env, row, 'The file’s bytes do not match the approved source.', guest, Problem);
     }
   }
   return await env.DB.prepare("UPDATE browser_reviews SET status='uploaded' WHERE id=? AND status='uploading' RETURNING *")
@@ -260,7 +284,7 @@ function evidence(data, row, sha, metaBytes, started, cost, Problem) {
   };
 }
 
-async function analyze(env, row, bill, Problem) {
+async function analyze(env, row, bill, Problem, guest) {
   if (!['uploaded', 'retry_upload'].includes(row.status)) return row;
   const token = await runtimeSecret(env.MODEL_API_KEY);
   if (!token) throw new Problem(503, 'This MakeRoom deployment is waiting for MODEL_API_KEY.');
@@ -276,8 +300,8 @@ async function analyze(env, row, bill, Problem) {
       metaFileId = id;
       await env.DB.prepare('UPDATE browser_reviews SET meta_file_id=? WHERE id=?').bind(id, row.id).run();
     }, Problem);
-    const spendKey = 'browser:' + row.id;
-    if (!await reserveSpend(env, spendKey)) throw new Problem(429, 'The planned review budget has been reached.');
+    const spendKey = guest ? guestSpendKey(row.id) : 'browser:' + row.id;
+    if (!guest && !await reserveSpend(env, spendKey)) throw new Problem(429, 'The planned review budget has been reached.');
     submittedForAnalysis = true;
     const data = await analyzeFile(token, metaFileId, Problem);
     const cost = bill(data.usage);
@@ -291,6 +315,7 @@ async function analyze(env, row, bill, Problem) {
     const removedFromMeta = await deleteMetaFile(token, metaFileId, Problem);
     const stagingRemoved = status !== 'retry_upload'
       ? await env.REVIEW_INPUTS.delete(storageKey(row.id)).then(() => true).catch(() => false) : false;
+    if (guest && status === 'review' && !submittedForAnalysis) await releaseGuestSpend(env, row.id);
     receipt.cleanup = { meta_upload_deleted: removedFromMeta, staged_copy_deleted: stagingRemoved };
     row = await env.DB.prepare(
       'UPDATE browser_reviews SET status=?, result=?, lease_until=NULL, meta_file_id=? WHERE id=? RETURNING *',
@@ -338,17 +363,18 @@ export async function publicDemoReview(request, env, { authorize, boundedBytes, 
 }
 
 async function discardExpired(env) {
-  const { results } = await env.DB.prepare('SELECT id, upload_id, status FROM browser_reviews WHERE created<? LIMIT 6')
+  const { results } = await env.DB.prepare('SELECT id, upload_id, status FROM browser_reviews WHERE created<? LIMIT 24')
     .bind(Date.now() - LIFETIME).all();
   for (const row of results) {
     const key = storageKey(row.id);
     if (row.status === 'uploading') await env.REVIEW_INPUTS.resumeMultipartUpload(key, row.upload_id).abort().catch(() => {});
     await env.REVIEW_INPUTS.delete(key);
+    if (['uploading', 'uploaded', 'retry_upload'].includes(row.status)) await releaseGuestSpend(env, row.id);
     await env.DB.prepare('DELETE FROM browser_reviews WHERE id=?').bind(row.id).run();
   }
 }
 
-export async function browserReviewRoute(request, env, path, { body, bill, json, noCache, Problem }) {
+export async function browserReviewRoute(request, env, path, { body, bill, json, noCache, Problem }, guest = null) {
   // The owner-private Sites gateway authenticates every page, part and result request.
   if (!env.REVIEW_INPUTS) throw new Problem(503, 'The private review upload bucket is unavailable.');
   const method = request.method;
@@ -362,7 +388,7 @@ export async function browserReviewRoute(request, env, path, { body, bill, json,
   }
   if (method === 'POST' && path === '/browser-review/jobs') {
     await discardExpired(env);
-    return json(await start(env, await body(request), Problem), 201);
+    return json(await start(env, await body(request), Problem, guest), 201);
   }
   const match = JOB.exec(path);
   const page = RESULT.exec(path);
@@ -371,12 +397,13 @@ export async function browserReviewRoute(request, env, path, { body, bill, json,
   let row = await env.DB.prepare('SELECT * FROM browser_reviews WHERE id=? AND created>?')
     .bind(id, Date.now() - LIFETIME).first();
   if (!row) throw new Problem(404, 'The browser review is unavailable or expired.');
-  if (row.workspace_id) await getWorkspace(env, row.workspace_id, Problem);
+  if (guest && !row.workspace_id) throw new Problem(404, 'The browser review is unavailable or expired.');
+  if (row.workspace_id) await getWorkspace(env, row.workspace_id, Problem, guest);
   if (method === 'GET' && page) return html(browserReviewResult(result(row)), noCache);
-  if (method === 'GET' && !operation) return json(result(row));
+  if (method === 'GET' && !operation) return json(reviewResult(row, guest));
   if (method === 'PUT' && part) return json(await uploadPart(request, env, row, Number(part), Problem));
-  if (method === 'POST' && operation === 'complete') row = await complete(env, row, (await body(request, 12_000)).parts, Problem);
-  else if (method === 'POST' && operation === 'analyze') row = await analyze(env, row, bill, Problem);
+  if (method === 'POST' && operation === 'complete') row = await complete(env, row, (await body(request, 12_000)).parts, Problem, guest);
+  else if (method === 'POST' && operation === 'analyze') row = await analyze(env, row, bill, Problem, guest);
   else throw new Problem(405, 'This browser review action is unavailable.');
-  return json(result(row));
+  return json(reviewResult(row, guest));
 }

@@ -89,16 +89,17 @@ export function normalizeInventory(input, Problem) {
   return { storage: normalizeStorage(input.storage), files, ranked };
 }
 
-export async function getWorkspace(env, id, Problem) {
+export async function getWorkspace(env, id, Problem, guest = null) {
   const row = typeof id === 'string' && ID.test(id)
-    ? await env.DB.prepare('SELECT inventory FROM native_storage_workspaces WHERE id=? AND created>?').bind(id, freshAfter()).first()
+    ? await env.DB.prepare('SELECT inventory FROM native_storage_workspaces WHERE id=? AND created>? AND guest_hash IS ?')
+      .bind(id, freshAfter(), guest).first()
     : null;
   if (!row) throw new Problem(404, 'This storage review has expired or is unavailable.');
   return JSON.parse(row.inventory);
 }
 
-export async function workspaceUploadSource(env, workspaceId, sourceId, name, size, type, Problem) {
-  const inventory = await getWorkspace(env, workspaceId, Problem);
+export async function workspaceUploadSource(env, workspaceId, sourceId, name, size, type, Problem, guest) {
+  const inventory = await getWorkspace(env, workspaceId, Problem, guest);
   const listed = Object.values(inventory.ranked).some(entries => entries.some(item => item.id === sourceId));
   const file = listed && inventory.files.find(item => item.id === sourceId);
   if (!file || file.name !== name || file.size_bytes !== size || file.content_type !== type || file.needs_digest) {
@@ -107,7 +108,7 @@ export async function workspaceUploadSource(env, workspaceId, sourceId, name, si
   return file;
 }
 
-export async function nativeStorageRoute(request, env, path, { body, json, noCache, Problem }) {
+export async function nativeStorageRoute(request, env, path, { body, json, noCache, Problem }, guest = null) {
   const suffix = path.slice(WORKSPACE_PATH.length);
   const origin = request.headers.get('Origin');
   if (request.method !== 'GET' && origin && origin !== new URL(request.url).origin) {
@@ -117,8 +118,8 @@ export async function nativeStorageRoute(request, env, path, { body, json, noCac
     const inventory = normalizeInventory(await body(request, 256 * 1024), Problem);
     const id = crypto.randomUUID();
     await env.DB.prepare('DELETE FROM native_storage_workspaces WHERE created<=?').bind(freshAfter()).run();
-    await env.DB.prepare('INSERT INTO native_storage_workspaces (id, created, inventory) VALUES (?, ?, ?)')
-      .bind(id, Date.now(), JSON.stringify(inventory)).run();
+    await env.DB.prepare('INSERT INTO native_storage_workspaces (id, created, inventory, guest_hash) VALUES (?, ?, ?, ?)')
+      .bind(id, Date.now(), JSON.stringify(inventory), guest).run();
     return json({ id, path: WORKSPACE_PATH + '/' + id }, 201);
   }
   if (request.method !== 'GET') throw new Problem(405, 'This storage action is unavailable.');
@@ -129,7 +130,7 @@ export async function nativeStorageRoute(request, env, path, { body, json, noCac
   };
   if (!suffix || suffix === '/') return new Response(storagePage({ example: inventoryExample }), { headers });
   const id = suffix.slice(1);
-  const inventory = await getWorkspace(env, id, Problem);
+  const inventory = await getWorkspace(env, id, Problem, guest);
   const { results } = await env.DB.prepare('SELECT id, source_id, status, result FROM browser_reviews WHERE workspace_id=? AND created>?')
     .bind(id, freshAfter()).all();
   const reviews = results.map(row => {

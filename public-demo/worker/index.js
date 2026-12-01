@@ -1,6 +1,9 @@
 const ranked = [...assets.storage.files].sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
 const fixture = ranked.find(file => file.file_id === 'synthetic-birthday-8b6d162c803d8e0b');
 const reviewPath = '/api/demo/review';
+const GUEST_COOKIE = '__Host-makeroom-review';
+const WORKSPACE = '/storage-workspace';
+const PRIVATE_ACTION = /^(?:\/storage-workspace(?:\/(?:intake|[a-f0-9-]{36}))?\/?|\/browser-review\/jobs(?:\/[a-f0-9-]{36}(?:\/(?:complete|analyze|parts\/[1-9][0-9]?))?)?)$/;
 const info = {
   file_id: fixture.file_id, name: fixture.name, bytes: fixture.bytes, sha256: fixture.sha256,
   video_path: fixture.asset_path, review_path: reviewPath,
@@ -30,6 +33,60 @@ function json(body, status) {
 }
 
 const secret = async value => typeof value === 'string' ? value.trim() : await value?.get?.();
+
+async function privateWorkspace(request, env, pathname, origin) {
+  const entry = request.method === 'GET' && (pathname === WORKSPACE || pathname === WORKSPACE + '/');
+  const caller = request.headers.get('Origin');
+  if (request.method !== 'GET' && caller && caller !== origin) {
+    return json({ error: 'Open the review in MakeRoom.' }, 403);
+  }
+  let token = (request.headers.get('Cookie') || '').split(';').map(cookie => cookie.trim())
+    .find(cookie => cookie.startsWith(GUEST_COOKIE + '='))?.slice(GUEST_COOKIE.length + 1);
+  const newSession = typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token);
+  if (newSession && !entry) return json({ error: 'Open MakeRoom to start a private review.' }, 401);
+  if (newSession) token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+  const [key, siteToken, privateOrigin] = await Promise.all([
+    secret(env.MAKEROOM_PUBLIC_DEMO_TOKEN), secret(env.MAKEROOM_PRIVATE_SITE_TOKEN), secret(env.MAKEROOM_PRIVATE_ORIGIN),
+  ]);
+  if (!key || !siteToken || !privateOrigin) return json({ error: 'Private reviews are temporarily unavailable.' }, 503);
+  const headers = {
+    Authorization: 'Bearer ' + key, 'OAI-Sites-Authorization': 'Bearer ' + siteToken, 'X-MakeRoom-Guest': token,
+  };
+  const type = request.headers.get('Content-Type');
+  if (type) headers['Content-Type'] = type;
+  let body = request.body;
+  let completePart;
+  if (request.method === 'PUT') {
+    const length = Number(request.headers.get('Content-Length'));
+    if (!body || !Number.isSafeInteger(length) || length < 1 || length > 24 * 1024 ** 2) {
+      return json({ error: 'The upload part size could not be verified.' }, 422);
+    }
+    const stream = new FixedLengthStream(length);
+    completePart = body.pipeTo(stream.writable).catch(() => false);
+    body = stream.readable;
+  }
+  try {
+    const url = new URL('/service/guest-review' + pathname, privateOrigin);
+    if (url.protocol !== 'https:') return json({ error: 'Private reviews are temporarily unavailable.' }, 503);
+    const upstream = await fetch(url, { method: request.method, headers, body, redirect: 'manual' });
+    if (upstream.ok && (await completePart) === false) return json({ error: 'The upload part did not finish.' }, 422);
+    if ((upstream.status >= 300 && upstream.status < 400) || [401, 403].includes(upstream.status)) {
+      await upstream.body?.cancel();
+      return json({ error: 'The private review service could not be reached.' }, 502);
+    }
+    const safe = new Headers({ 'Cache-Control': 'private, no-store', 'Vary': 'Cookie' });
+    for (const name of ['Content-Type', 'Content-Security-Policy', 'X-Content-Type-Options', 'Referrer-Policy']) {
+      const value = upstream.headers.get(name);
+      if (value) safe.set(name, value);
+    }
+    if (newSession && upstream.ok) {
+      safe.set('Set-Cookie', GUEST_COOKIE + '=' + token + '; Path=/; Max-Age=7200; Secure; HttpOnly; SameSite=Strict');
+    }
+    return new Response(upstream.body, { status: upstream.status, headers: safe });
+  } catch {
+    return json({ error: 'The private review service could not be reached.' }, 502);
+  }
+}
 
 async function liveEvidence(input, file, env) {
   const [key, siteToken, origin] = await Promise.all([
@@ -129,6 +186,7 @@ async function review(request, env) {
 export default {
   async fetch(request, env) {
     const { pathname, origin } = new URL(request.url);
+    if (PRIVATE_ACTION.test(pathname)) return privateWorkspace(request, env, pathname, origin);
     if (request.method === 'POST' && pathname === reviewPath) return review(request, env);
     if (request.method === 'POST' && pathname.startsWith('/api/storage/review/')) {
       const caller = request.headers.get('Origin');
