@@ -1,8 +1,10 @@
-const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, character => ({
+import { uploadBrowserFile } from './browser-upload.js';
+
+export const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
 
-function page(title, body) {
+export function page(title, body) {
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)} · MakeRoom</title>
@@ -22,11 +24,11 @@ progress{width:100%;height:.6rem;display:block;margin-top:13px;accent-color:#255
 .row-title{font-weight:650}.row-state{display:block;color:#495949}.row-preview{display:block;margin-top:5px}
 blockquote{margin:14px 0;padding-left:14px;border-left:3px solid #79a185}summary{cursor:pointer;font-weight:650}
 dl{display:grid;grid-template-columns:minmax(100px,auto) 1fr;gap:8px 16px}dt{color:#495949}dd{margin:0;overflow-wrap:anywhere}
-</style><header><nav><strong>MakeRoom</strong><a href="/browser-review">Private review</a></nav></header>
+</style><header><nav><strong>MakeRoom</strong><a href="/storage-workspace">Storage workspace</a></nav></header>
 <main>${body}</main></html>`;
 }
 
-function runUpload(config) {
+function runUpload(config, sendFile) {
   const form = document.querySelector('form');
   const picker = document.querySelector('#files');
   const submit = form.querySelector('button');
@@ -42,15 +44,6 @@ function runUpload(config) {
   const download = document.querySelector('#export');
   const results = new Map();
   let selected = [];
-  async function request(path, options) {
-    const response = await fetch(path, options);
-    const value = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(value.error || 'MakeRoom returned HTTP ' + response.status + '.');
-    return value;
-  }
-  function json(method, data) {
-    return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
-  }
   function render(entries) {
     output.hidden = !entries.length;
     more.hidden = entries.length <= 10;
@@ -103,27 +96,7 @@ function runUpload(config) {
       results.set(file, { status: 'review', evidence: { message } });
       return;
     }
-    const job = await request('/browser-review/jobs', json('POST', {
-      name: file.name, size: file.size, content_type: type, approved: true,
-    }));
-    const route = '/browser-review/jobs/' + job.id;
-    const parts = [];
-    const progress = document.createElement('progress');
-    progress.max = file.size;
-    for (let offset = 0, part = 1; offset < file.size; offset += job.part_bytes, part++) {
-      const chunk = file.slice(offset, offset + job.part_bytes);
-      const endpoint = route + '/parts/' + part;
-      const options = { method: 'PUT', body: chunk };
-      let receipt;
-      try { receipt = await request(endpoint, options); }
-      catch { receipt = await request(endpoint, options); }
-      parts.push(receipt);
-      progress.value = Math.min(offset + chunk.size, file.size);
-      detail.replaceChildren('Uploading · ' + Math.round(100 * progress.value / file.size) + '%', progress);
-    }
-    await request(route + '/complete', json('POST', { parts }));
-    detail.textContent = 'Sending the whole file for analysis…';
-    const result = await request(route + '/analyze', { method: 'POST' });
+    const result = await sendFile(file, { type, report: message => { detail.textContent = message; } });
     results.set(file, result);
     detail.textContent = result.evidence?.scope_label
       ? result.evidence.scope_label + ' · ' + result.evidence.summary
@@ -182,7 +155,7 @@ export function browserReviewPage(config) {
 <section id="ranking" hidden><h2>10 largest files selected</h2><ol></ol></section>
 <details id="more" class="record" hidden><summary>Other selected files</summary><ol start="11"></ol></details>
 <button id="export" type="button" hidden>Download review results</button>
-<script>(${runUpload.toString()})(${JSON.stringify(config)})</script>`);
+<script>(${runUpload.toString()})(${JSON.stringify(config)}, ${uploadBrowserFile.toString()})</script>`);
 }
 
 const time = ms => {

@@ -14,11 +14,17 @@ MakeRoom helps people free space on their Mac and in iCloud while preserving fil
 - **Ranked results** distinguish Finder folders from app collections and grouped storage. Each file has a stable result number, a preview state and an expandable evidence payload. When the largest files cannot be previewed, the approval can cover the next-largest accessible candidates in `additional_preview_files`, subject to owner exclusions. After Muse selects an approved file, the prototype prefers its whole PDF or the video’s full timeline with audio up to the MakeRoom request limit of 16 MiB. The helper falls back to one PDF page or up to 20 seconds of a Photos video when a whole-file review does not fit. Muse labels these results **Partial preview**. PDFs also have limits of 100 pages for text and 50 pages for images in the model. Cloud-only originals stay in Review if they cannot be read with the existing permissions. See `/openapi.json` for preview and polling operations.
 - **Installer recommendations** use current app bundle metadata and dated installation receipts when available. Muse can suggest removing a verified installer-only disk image when the app is confirmed installed or the owner confirms its removal. A receipt records installation. macOS may have no corresponding record for an app removed in Finder.
 
+## MakeRoom app
+
+[Open MakeRoom](https://makeroom-demo.pete887281.chatgpt.site/) to review sample storage or enter the owner-private Mac and iCloud workspace.
+
 ## Run the prototype
 
-### Signed-out live demo
+### Private Mac and iCloud workspace
 
-Open the [public MakeRoom demo](https://makeroom-demo.pete887281.chatgpt.site/browser-review) to send the approved synthetic MP4 through the Files API and get a fresh Ember result. Build instructions are in [public-demo](public-demo/README.md).
+Open the public MakeRoom app and choose **Review my Mac and iCloud**. This opens `/storage-workspace` on the owner-private Site. Use Muse’s built-in read-only file access and browser to supply a fresh inventory of approved sources. The page documents the inventory format, ranks up to ten candidates per destination, and labels missing Apple readings and unverified occupied sizes. It does not require a connector or a local worker.
+
+After approval to send files for analysis, attach the exact file to its ranked row. MakeRoom verifies the file identity, stages supported uploads privately, and puts the resulting evidence beside that file across both storage views. Unavailable sources stay visible as coverage gaps. Personal inventories and review results are available only inside the owner-private workspace.
 
 ### Review large files in the browser
 

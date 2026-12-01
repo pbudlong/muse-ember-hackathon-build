@@ -7,6 +7,7 @@
     { "idx": 2, "version": "6", "when": 1795982000000, "tag": "0002_storage_assessments", "breakpoints": true },
     { "idx": 3, "version": "6", "when": 1795986400000, "tag": "0003_ember_usage_days", "breakpoints": true },
     { "idx": 4, "version": "6", "when": 1795995000000, "tag": "0004_inline_file_evidence", "breakpoints": true },
-    { "idx": 5, "version": "6", "when": 1796043600000, "tag": "0005_browser_reviews", "breakpoints": true }
+    { "idx": 5, "version": "6", "when": 1796043600000, "tag": "0005_browser_reviews", "breakpoints": true },
+    { "idx": 6, "version": "6", "when": 1796157600000, "tag": "0006_native_storage_workspace", "breakpoints": true }
   ]
 }

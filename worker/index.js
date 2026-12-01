@@ -2,6 +2,7 @@ import { storageContract, storageRoute } from './storage.js';
 import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-budget.js';
 import { fileEvidenceContract, reviewStorageFile } from './file-evidence.js';
 import { browserReviewRoute, publicDemoReview } from './browser-review.js';
+import { nativeStorageRoute, WORKSPACE_PATH } from './native-storage.js';
 
 const FIXTURE = {
   id: 'V01',
@@ -553,6 +554,9 @@ export default {
       const path = url.pathname;
       const get = request.method === 'GET';
       const post = request.method === 'POST';
+      if (path === WORKSPACE_PATH || path.startsWith(WORKSPACE_PATH + '/')) {
+        return await nativeStorageRoute(request, env, path, { body, json, noCache, Problem });
+      }
       if (path === '/browser-review' || path.startsWith('/browser-review/')) {
         return await browserReviewRoute(request, env, path, { body, bill, json, noCache, Problem });
       }

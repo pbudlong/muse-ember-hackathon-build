@@ -1,6 +1,7 @@
 import { recordSpend, reserveSpend } from './ember-budget.js';
 import { browserReviewPage, browserReviewResult } from './browser-review-ui.js';
 import publicFixtures from './public-fixtures.json' with { type: 'json' };
+import { getWorkspace, workspaceUploadSource } from './native-storage.js';
 
 const MAX_BYTES = 1024 ** 3;
 const PART_BYTES = 24 * 1024 ** 2;
@@ -56,16 +57,27 @@ async function start(env, payload, Problem) {
   }
   const id = crypto.randomUUID();
   const sourceId = typeof source === 'string' && /^[\w.-]{1,128}$/.test(source) ? source : null;
+  const workspace = payload.workspace_id ?? null;
+  const file = workspace !== null ? await workspaceUploadSource(env, workspace, sourceId, name, size, type, Problem) : null;
+  const existing = workspace === null ? null : await env.DB.prepare(
+    'SELECT id, source_id, name, size, status FROM browser_reviews WHERE workspace_id=? AND source_id=?',
+  ).bind(workspace, sourceId).first();
+  if (existing) return { ...result(existing), part_bytes: PART_BYTES };
   const upload = await env.REVIEW_INPUTS.createMultipartUpload(storageKey(id), { httpMetadata: { contentType: type } });
   try {
-    await env.DB.prepare(
-      "INSERT INTO browser_reviews (id, created, name, source_id, size, content_type, upload_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'uploading')",
-    ).bind(id, Date.now(), name, sourceId, size, type, upload.uploadId).run();
+    const row = await env.DB.prepare(
+      `INSERT OR IGNORE INTO browser_reviews (id, created, name, source_id, size, content_type, upload_id, status, workspace_id, expected_sha256)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?) RETURNING *`,
+    ).bind(id, Date.now(), name, sourceId, size, type, upload.uploadId, workspace, file?.sha256 ?? null).first();
+    if (row) return { ...result(row), part_bytes: PART_BYTES };
+    const current = await env.DB.prepare('SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=?').bind(workspace, sourceId).first();
+    if (!current) throw new Problem(409, 'This review could not be started.');
+    await upload.abort().catch(() => {});
+    return { ...result(current), part_bytes: PART_BYTES };
   } catch (error) {
     await upload.abort().catch(() => {});
     throw error;
   }
-  return { id, file_id: sourceId || id, name, bytes: size, part_bytes: PART_BYTES, status: 'uploading' };
 }
 
 async function uploadPart(request, env, row, part, Problem) {
@@ -104,6 +116,19 @@ async function complete(env, row, suppliedParts, Problem) {
   if (!first || !validFileHeader(new Uint8Array(await first.arrayBuffer()), row.content_type)) {
     await env.REVIEW_INPUTS.delete(key);
     throw new Problem(422, 'The file contents do not match the selected format.');
+  }
+  if (row.expected_sha256) {
+    const source = await env.REVIEW_INPUTS.get(key);
+    if (!source) throw new Problem(422, 'The approved source file is unavailable.');
+    const check = new crypto.DigestStream('SHA-256');
+    await source.body.pipeTo(check);
+    const hash = Array.from(new Uint8Array(await check.digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    if (hash !== row.expected_sha256) {
+      await env.REVIEW_INPUTS.delete(key);
+      await env.DB.prepare("UPDATE browser_reviews SET status='review', result=? WHERE id=? AND status='uploading'")
+        .bind(JSON.stringify({ message: 'The file’s bytes do not match the approved source.' }), row.id).run();
+      throw new Problem(422, 'The file’s bytes do not match the approved source.');
+    }
   }
   return await env.DB.prepare("UPDATE browser_reviews SET status='uploaded' WHERE id=? AND status='uploading' RETURNING *")
     .bind(row.id).first() || await env.DB.prepare('SELECT * FROM browser_reviews WHERE id=?').bind(row.id).first();
@@ -346,6 +371,7 @@ export async function browserReviewRoute(request, env, path, { body, bill, json,
   let row = await env.DB.prepare('SELECT * FROM browser_reviews WHERE id=? AND created>?')
     .bind(id, Date.now() - LIFETIME).first();
   if (!row) throw new Problem(404, 'The browser review is unavailable or expired.');
+  if (row.workspace_id) await getWorkspace(env, row.workspace_id, Problem);
   if (method === 'GET' && page) return html(browserReviewResult(result(row)), noCache);
   if (method === 'GET' && !operation) return json(result(row));
   if (method === 'PUT' && part) return json(await uploadPart(request, env, row, Number(part), Problem));
