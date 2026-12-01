@@ -2,6 +2,7 @@ const { fixture } = assets;
 const videoPath = '/fixtures/synthetic-birthday.mp4';
 const frames = [
   { path: '/fixtures/birthday-2s.jpg', time: 2000, asset: 'still' },
+  { path: '/fixtures/birthday-8s.jpg', time: 8458, asset: 'middleStill' },
   { path: '/fixtures/birthday-10s.jpg', time: 10083, asset: 'laterStill' },
 ];
 const reviewPath = '/api/demo/review';
@@ -94,12 +95,15 @@ async function review(request, env) {
   const { evidence, error, status } = await liveEvidence(input, env);
   if (!evidence) return json({ error }, status);
   const timeline = evidence.timeline;
-  const frame = timeline && frames.find(candidate => candidate.time >= timeline.start_ms && candidate.time <= timeline.end_ms);
+  const center = timeline ? (timeline.start_ms + timeline.end_ms) / 2 : frames[0].time;
+  const frame = frames.reduce((closest, candidate) =>
+    Math.abs(candidate.time - center) < Math.abs(closest.time - center) ? candidate : closest);
+  const inSpeechRange = timeline ? frame.time >= timeline.start_ms && frame.time <= timeline.end_ms : null;
   return json({
     transfer_id: crypto.randomUUID(), status: 'ready', upload_verified: true,
     name: fixture.name, file_id: fixture.file_id, bytes: position, sha256: hash,
     analysis_mode: 'live_ember',
-    evidence: { ...evidence, still_path: frame?.path ?? null, still_time_ms: frame?.time ?? null },
+    evidence: { ...evidence, still_path: frame.path, still_time_ms: frame.time, still_in_speech_range: inSpeechRange },
   });
 }
 

@@ -40,7 +40,11 @@ async function showReview(file) {
   get('details').querySelector('summary').textContent = evidence.still_path ? 'Show source frame and receipt' : 'Show Ember receipt';
   if (evidence.still_path) {
     get('still').src = evidence.still_path;
-    get('frame-time').textContent = 'Source frame at ' + time(evidence.still_time_ms);
+    const link = document.createElement('a');
+    link.href = evidence.still_path;
+    link.textContent = 'Source still at ' + time(evidence.still_time_ms);
+    const note = evidence.still_in_speech_range === false ? ' · Outside Ember’s estimated speech range' : '';
+    get('frame-time').replaceChildren(link, note);
   }
   const responseID = 'Ember response ' + evidence.response_id;
   const responseLabel = get('response-id');
