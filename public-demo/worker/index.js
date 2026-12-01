@@ -35,21 +35,27 @@ async function liveEvidence(input, env) {
     const url = new URL('/service/public-demo/review', origin);
     if (url.protocol !== 'https:') return { error: 'Live Ember is unavailable.', status: 503 };
     const response = await fetch(url, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(45_000), body: input,
+      method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(45_000), body: input,
       headers: {
         'Content-Type': 'video/mp4', Authorization: 'Bearer ' + key,
         'OAI-Sites-Authorization': 'Bearer ' + siteToken,
       },
     });
     if (response.status === 429) return { error: 'The live demo reached its Ember budget.', status: 429 };
-    if (!response.ok) return { error: 'Ember could not complete the live review. Try again.', status: 502 };
+    if (!response.ok) {
+      const type = response.headers.get('Content-Type') || '';
+      const providerCode = type.includes('text/plain') ? (await response.text()).match(/error code: (\d{4,5})/i)?.[1] : null;
+      const detail = response.status + (providerCode ? '/' + providerCode : '');
+      return { error: 'The live review service returned HTTP ' + detail + '.', status: 502 };
+    }
     const evidence = await response.json();
     if (evidence.input_sha256 !== fixture.sha256 || evidence.files_api_bytes !== fixture.bytes || !evidence.response_id) {
       return { error: 'The live result could not be verified against the synthetic upload.', status: 502 };
     }
     return { evidence };
-  } catch {
-    return { error: 'Ember could not complete the live review. Try again.', status: 502 };
+  } catch (error) {
+    const timedOut = ['TimeoutError', 'AbortError'].includes(error?.name);
+    return { error: timedOut ? 'The live review timed out.' : 'The live review service could not be reached.', status: 502 };
   }
 }
 
@@ -102,8 +108,10 @@ export default {
     const { pathname } = new URL(request.url);
     if (request.method === 'POST' && pathname === reviewPath) return review(request, env);
     if (request.method !== 'GET') return json({ error: 'Method unavailable.' }, 405);
-    if (pathname === '/' || pathname === '/browser-review') return reply(assets.markup, 'text/html; charset=utf-8');
-    if (pathname === '/demo.js') return reply(assets.browserScript, 'text/javascript; charset=utf-8');
+    if (pathname === '/' || pathname === '/browser-review') return reply(assets.markup, 'text/html; charset=utf-8', { 'Cache-Control': 'no-store' });
+    if (pathname === '/demo.js' || pathname === '/live-demo.js') {
+      return reply(assets.browserScript, 'text/javascript; charset=utf-8', { 'Cache-Control': 'no-store' });
+    }
     if (pathname === '/demo.css') return reply(assets.stylesheet, 'text/css; charset=utf-8');
     if (pathname === videoPath) return reply(Uint8Array.from(atob(assets.video), value => value.charCodeAt(0)), 'video/mp4');
     const frame = frames.find(candidate => candidate.path === pathname);

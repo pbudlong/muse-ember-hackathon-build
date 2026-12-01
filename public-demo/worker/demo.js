@@ -24,6 +24,9 @@ async function showReview(file) {
     method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: file,
   });
   receipt = await response.json();
+  if (receipt.analysis_mode !== 'live_ember' || !receipt.evidence?.response_id) {
+    throw new Error('A fresh Ember result did not arrive. Reload the demo and try again.');
+  }
   const evidence = receipt.evidence;
   status.textContent = 'Upload verified';
   get('scope').textContent = evidence.scope_label + ' · Live Ember result';
@@ -33,14 +36,16 @@ async function showReview(file) {
   const timeline = evidence.timeline;
   quote.textContent = evidence.quote ? '“' + evidence.quote + '”' + (timeline ? ' · ' + time(timeline.start_ms) + '–' + time(timeline.end_ms) : '') : '';
   get('reason').textContent = evidence.keep_reason;
-  get('source-frame').hidden = !evidence.still_path;
-  get('receipt-toggle').textContent = evidence.still_path ? 'Show source frame and receipt' : 'Show Ember receipt';
+  get('still').closest('figure').hidden = !evidence.still_path;
+  get('details').querySelector('summary').textContent = evidence.still_path ? 'Show source frame and receipt' : 'Show Ember receipt';
   if (evidence.still_path) {
     get('still').src = evidence.still_path;
     get('frame-time').textContent = 'Source frame at ' + time(evidence.still_time_ms);
   }
-  get('response-id').textContent = 'Ember response ' + evidence.response_id;
-  get('transfer').textContent = 'Transfer receipt ' + receipt.transfer_id;
+  const responseID = 'Ember response ' + evidence.response_id;
+  const responseLabel = get('response-id');
+  if (responseLabel) responseLabel.textContent = responseID;
+  get('transfer').textContent = 'Transfer receipt ' + receipt.transfer_id + (responseLabel ? '' : ' · ' + responseID);
   copy.textContent = 'Copy JSON receipt';
   get('result').hidden = false;
 }
