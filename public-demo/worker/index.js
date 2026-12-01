@@ -13,6 +13,8 @@ const storageOverview = {
     file_id, name, bytes, kind, locations, folder, date, review_path: '/api/storage/review/' + file_id,
   })),
 };
+const storagePage = assets.storageMarkup.replace('<!--STORAGE_SNAPSHOT-->',
+  JSON.stringify(storageOverview).replaceAll('<', '\\u003c'));
 const protect = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -137,7 +139,7 @@ export default {
     }
     if (request.method !== 'GET') return json({ error: 'Method unavailable.' }, 405);
     const noStore = { 'Cache-Control': 'no-store' };
-    if (pathname === '/' || pathname === '/browser-review') return reply(assets.storageMarkup, 'text/html; charset=utf-8', noStore);
+    if (pathname === '/' || pathname === '/browser-review') return reply(storagePage, 'text/html; charset=utf-8', noStore);
     if (pathname === '/sample-review') return reply(assets.markup, 'text/html; charset=utf-8', noStore);
     if (pathname === '/storage.js') return reply(assets.storageScript, 'text/javascript; charset=utf-8', noStore);
     if (pathname === '/demo.js' || pathname === '/live-demo.js') {
@@ -149,7 +151,7 @@ export default {
       return reply(decode(base64), type);
     }
     if (pathname === '/api/demo') return json(info);
-    if (pathname === '/api/storage') return json(storageOverview);
+    if (pathname === '/api/storage' || pathname === '/storage.json') return json(storageOverview);
     return json({ error: 'Demo route unavailable.' }, 404);
   },
 };

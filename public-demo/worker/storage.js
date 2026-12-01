@@ -116,7 +116,7 @@ async function reviewStorage(files) {
 }
 
 try {
-  const { volumes, files } = await request('/api/storage');
+  const { volumes, files } = JSON.parse(get('storage-snapshot').textContent);
   get('volumes').append(...volumes.map(renderVolume));
   get('ranked-files').append(...files.map(renderFile));
   status.textContent = '';
