@@ -1,3 +1,4 @@
+import { plumeInstruction, plumeSchema } from './incarta-plume.js';
 import { reserveSpend, recordSpend } from './ember-budget.js';
 
 const instruction = [
@@ -23,6 +24,9 @@ schema.required = Object.keys(schema.properties);
 
 export async function observe(request, env, { boundedBytes, encode, digest, bill, requestMeta, json, Problem }) {
   if (request.headers.get('X-Incarta-Observation') !== '1') throw new Problem(400, 'Missing observation header.');
+  const mode = request.headers.get('X-Incarta-Observation-Mode') || 'liquid-v1';
+  if (!['liquid-v1', 'plume-v2'].includes(mode)) throw new Problem(400, 'Unknown observation mode.');
+  const plume = mode === 'plume-v2';
   const type = request.headers.get('Content-Type');
   if (!['image/jpeg', 'video/mp4'].includes(type)) throw new Problem(415, 'Use a JPEG or MP4.');
   const bytes = await boundedBytes(request, 12 * 1024 * 1024);
@@ -37,9 +41,9 @@ export async function observe(request, env, { boundedBytes, encode, digest, bill
   const started = Date.now();
   const upstream = await requestMeta('https://api.meta.ai/v1/responses', env.MODEL_API_KEY, {
     method: 'POST', body: JSON.stringify({ model: 'muse-ember-1.0', store: false,
-      input: [{ role: 'user', content: [{ type: 'input_text', text: instruction }, media] }],
+      input: [{ role: 'user', content: [{ type: 'input_text', text: plume ? plumeInstruction : instruction }, media] }],
       reasoning: { effort: 'low' }, max_output_tokens: 1800,
-      text: { format: { type: 'json_schema', name: 'incarta_observation', strict: true, schema } },
+      text: { format: { type: 'json_schema', name: 'incarta_observation', strict: true, schema: plume ? plumeSchema : schema } },
     }),
   });
   if (!upstream.ok) {
@@ -52,7 +56,7 @@ export async function observe(request, env, { boundedBytes, encode, digest, bill
   const raw = (data.output || []).flatMap(item => item.content || []).filter(part => part.type === 'output_text').map(part => part.text).join('');
   let observation = null;
   try { observation = JSON.parse(raw); } catch { /* Incomplete outputs still incur token usage. */ }
-  return json({ id: key, model: data.model || 'muse-ember-1.0', response_id: data.id, status: data.status,
+  return json({ id: key, observation_mode: mode, model: data.model || 'muse-ember-1.0', response_id: data.id, status: data.status,
     observation, input_sha256: await digest(bytes), input_bytes: bytes.length, media_type: type,
     usage: data.usage, estimated_cost_microdollars: cost, latency_ms: Date.now() - started });
 }
