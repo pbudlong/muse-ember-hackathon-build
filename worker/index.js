@@ -1,3 +1,4 @@
+import { observe } from './incarta-observation.js';
 import { storageContract, storageRoute } from './storage.js';
 import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-budget.js';
 import { fileEvidenceContract, reviewStorageFile } from './file-evidence.js';
@@ -583,6 +584,11 @@ export default {
       }
       if (post && path === '/service/public-demo/review') {
         return await publicDemoReview(request, env, { authorize, boundedBytes, digest, bill, json, Problem });
+      }
+      // Direct owner-private route; the public proxy exposes no Incarta observation route.
+      if (post && path === '/incarta/old-faithful/observations') {
+        requireReady(env);
+        return await observe(request, env, { boundedBytes, encode, digest, bill, requestMeta, json, Problem });
       }
       if (post && path === '/operator/video-benchmark') return await benchmarkVideo(request, env);
       if (get && path === '/') return json({ service: 'MakeRoom', milestone: 'Birthday evidence' });
