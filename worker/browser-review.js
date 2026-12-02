@@ -2,6 +2,7 @@ import { recordSpend, reserveSpend } from './ember-budget.js';
 import { browserReviewPage, browserReviewResult } from './browser-review-ui.js';
 import publicFixtures from './public-fixtures.json' with { type: 'json' };
 import { getWorkspace, workspaceUploadSource } from './native-storage.js';
+import { LARGE_PDF_BYTES, removePdfPadding } from './pdf-padding.js';
 
 const MAX_BYTES = 1024 ** 3;
 const PART_BYTES = 24 * 1024 ** 2;
@@ -147,18 +148,20 @@ async function complete(env, row, suppliedParts, Problem, guest) {
   if (!first || !validFileHeader(new Uint8Array(await first.arrayBuffer()), row.content_type)) {
     return rejectUpload(env, row, 'The file contents do not match the selected format.', guest, Problem);
   }
-  if (row.expected_sha256) {
+  let sourceSha = row.expected_sha256;
+  if (sourceSha || (row.content_type === 'application/pdf' && row.size >= LARGE_PDF_BYTES)) {
     const source = await env.REVIEW_INPUTS.get(key);
     if (!source) throw new Problem(422, 'The approved source file is unavailable.');
     const check = new crypto.DigestStream('SHA-256');
     await source.body.pipeTo(check);
     const hash = Array.from(new Uint8Array(await check.digest), byte => byte.toString(16).padStart(2, '0')).join('');
-    if (hash !== row.expected_sha256) {
+    if (sourceSha && hash !== sourceSha) {
       return rejectUpload(env, row, 'The file’s bytes do not match the approved source.', guest, Problem);
     }
+    sourceSha = hash;
   }
-  return await env.DB.prepare("UPDATE browser_reviews SET status='uploaded' WHERE id=? AND status='uploading' RETURNING *")
-    .bind(row.id).first() || await env.DB.prepare('SELECT * FROM browser_reviews WHERE id=?').bind(row.id).first();
+  return await env.DB.prepare("UPDATE browser_reviews SET status='uploaded', expected_sha256=? WHERE id=? AND status='uploading' RETURNING *")
+    .bind(sourceSha, row.id).first() || await env.DB.prepare('SELECT * FROM browser_reviews WHERE id=?').bind(row.id).first();
 }
 
 async function metaFetch(endpoint, token, options, milliseconds, Problem) {
@@ -300,8 +303,12 @@ async function analyze(env, row, bill, Problem, guest) {
   let receipt, status = 'retry_upload', metaFileId = null, submittedForAnalysis = false;
   const started = Date.now();
   try {
-    const object = await env.REVIEW_INPUTS.get(storageKey(row.id));
-    const upload = await uploadToMeta(object, row, token, async id => {
+    const key = storageKey(row.id);
+    const compact = row.content_type === 'application/pdf' && row.expected_sha256
+      ? await removePdfPadding(env.REVIEW_INPUTS, key, row.size).catch(() => null) : null;
+    const object = compact ? { size: compact.length, body: [compact] } : await env.REVIEW_INPUTS.get(key);
+    const input = compact ? { ...row, size: compact.length } : row;
+    const upload = await uploadToMeta(object, input, token, async id => {
       metaFileId = id;
       await env.DB.prepare('UPDATE browser_reviews SET meta_file_id=? WHERE id=?').bind(id, row.id).run();
     }, Problem);
@@ -315,6 +322,12 @@ async function analyze(env, row, bill, Problem, guest) {
     const cost = bill(data.usage);
     await recordSpend(env, spendKey, { estimated_cost_microdollars: cost });
     receipt = evidence(data, row, upload.sha, upload.bytes, started, cost, Problem);
+    if (compact) {
+      receipt.source_bytes = row.size;
+      receipt.source_sha256 = row.expected_sha256;
+      receipt.scope_label = 'Whole PDF content';
+      receipt.coverage_note = 'MakeRoom verified the original PDF and removed only padding outside its objects. ' + receipt.coverage_note;
+    }
     status = 'ready';
   } catch (error) {
     status = submittedForAnalysis || [413, 429].includes(error?.status) ? 'review' : 'retry_upload';

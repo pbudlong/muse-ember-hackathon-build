@@ -184,7 +184,9 @@ ${ready ? `<details class="record"><summary>Review details</summary>
 <ul>${card.details.map(detail => '<li>' + escape(detail) + '</li>').join('')}</ul>
 <dl>
 <dt>File ID</dt><dd>${escape(row.file_id)}</dd><dt>MakeRoom review ID</dt><dd>${escape(row.id)}</dd>
+${card.source_sha256 ? `<dt>Original PDF SHA-256</dt><dd>${escape(card.source_sha256)}</dd>` : ''}
 <dt>Input SHA-256</dt><dd>${escape(card.input_sha256)}</dd>
+<dt>Bytes received by the Files API</dt><dd>${escape(card.files_api_bytes)}</dd>
 </dl></details>` : ''}
 <p><a href="/browser-review/jobs/${escape(row.id)}">Open JSON receipt</a></p>`);
 }
