@@ -1,4 +1,4 @@
-import { observe } from './incarta-observation.js';
+import { observe, compareCameras } from './incarta-observation.js';
 import { storageContract, storageRoute } from './storage.js';
 import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-budget.js';
 import { fileEvidenceContract, reviewStorageFile } from './file-evidence.js';
@@ -586,6 +586,10 @@ export default {
         return await publicDemoReview(request, env, { authorize, boundedBytes, digest, bill, json, Problem });
       }
       // Direct owner-private route; the public proxy exposes no Incarta observation route.
+      if (post && path === '/incarta/cameras/compare') {
+        requireReady(env);
+        return await compareCameras(request, env, { boundedBytes, digest, bill, requestMeta, json, Problem });
+      }
       if (post && path === '/incarta/old-faithful/observations') {
         requireReady(env);
         return await observe(request, env, { boundedBytes, encode, digest, bill, requestMeta, json, Problem });

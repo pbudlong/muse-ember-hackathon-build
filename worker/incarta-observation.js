@@ -1,3 +1,4 @@
+import { cameraComparison } from './incarta-cameras.js';
 import { plumeInstruction, plumeSchema } from './incarta-plume.js';
 import { reserveSpend, recordSpend } from './ember-budget.js';
 
@@ -34,16 +35,30 @@ export async function observe(request, env, { boundedBytes, encode, digest, bill
   if (jpeg ? bytes[0] !== 255 || bytes[1] !== 216 || bytes[2] !== 255 : String.fromCharCode(...bytes.slice(4, 8)) !== 'ftyp') {
     throw new Problem(422, 'Media signature does not match the declared type.');
   }
-  const key = 'incarta:' + crypto.randomUUID();
-  if (!await reserveSpend(env, key)) throw new Problem(429, 'Project budget limit reached.');
   const dataURL = 'data:' + type + ';base64,' + encode(bytes);
   const media = jpeg ? { type: 'input_image', image_url: dataURL } : { type: 'input_video', video_url: dataURL };
+  const content = [{ type: 'input_text', text: plume ? plumeInstruction : instruction }, media];
+  return await infer(env, { bytes, type, mode, content, schema: plume ? plumeSchema : schema },
+    { digest, bill, requestMeta, json, Problem });
+}
+
+export async function compareCameras(request, env, context) {
+  const { boundedBytes, Problem } = context;
+  if (request.headers.get('Content-Type') !== 'application/json') throw new Problem(415, 'Use application/json.');
+  const bytes = await boundedBytes(request, 12 * 1024 * 1024);
+  const comparison = cameraComparison(bytes, Problem);
+  return await infer(env, { bytes, type: 'application/json', mode: 'camera-comparison-v1', ...comparison }, context);
+}
+
+async function infer(env, { bytes, type, mode, content, schema }, { digest, bill, requestMeta, json, Problem }) {
+  const key = 'incarta:' + crypto.randomUUID();
+  if (!await reserveSpend(env, key)) throw new Problem(429, 'Project budget limit reached.');
   const started = Date.now();
   const upstream = await requestMeta('https://api.meta.ai/v1/responses', env.MODEL_API_KEY, {
     method: 'POST', body: JSON.stringify({ model: 'muse-ember-1.0', store: false,
-      input: [{ role: 'user', content: [{ type: 'input_text', text: plume ? plumeInstruction : instruction }, media] }],
+      input: [{ role: 'user', content }],
       reasoning: { effort: 'low' }, max_output_tokens: 1800,
-      text: { format: { type: 'json_schema', name: 'incarta_observation', strict: true, schema: plume ? plumeSchema : schema } },
+      text: { format: { type: 'json_schema', name: 'incarta_observation', strict: true, schema } },
     }),
   });
   if (!upstream.ok) {
