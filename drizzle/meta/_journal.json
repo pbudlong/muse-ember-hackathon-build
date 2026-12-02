@@ -10,6 +10,7 @@
     { "idx": 5, "version": "6", "when": 1796043600000, "tag": "0005_browser_reviews", "breakpoints": true },
     { "idx": 6, "version": "6", "when": 1796157600000, "tag": "0006_native_storage_workspace", "breakpoints": true },
     { "idx": 7, "version": "6", "when": 1796158800000, "tag": "0007_guest_storage_handoff", "breakpoints": true },
-    { "idx": 8, "version": "6", "when": 1796163000000, "tag": "0008_preview_preparations", "breakpoints": true }
+    { "idx": 8, "version": "6", "when": 1796163000000, "tag": "0008_preview_preparations", "breakpoints": true },
+    { "idx": 9, "version": "6", "when": 1796169600000, "tag": "0009_mac_upload_handoffs", "breakpoints": true }
   ]
 }

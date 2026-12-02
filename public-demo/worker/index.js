@@ -5,6 +5,7 @@ const GUEST_COOKIE = '__Host-makeroom-review';
 const WORKSPACE = '/storage-workspace';
 const REVIEW_ENTRY = '/start-review';
 const PRIVATE_ACTION = /^(?:\/storage-workspace(?:\/(?:intake|assets\/(?:preview|pdf-worker)\.js|[a-f0-9-]{36}))?\/?|\/browser-review\/jobs(?:\/[a-f0-9-]{36}(?:\/(?:complete|analyze|parts\/[1-9][0-9]?))?)?)$/;
+const MAC_UPLOAD_ACTION = /^(?:\/storage-workspace\/[a-f0-9-]{36}\/(?:handoff|preview-status)|\/mac-upload(?:\/(?:redeem|[a-f0-9-]{36}(?:\/jobs(?:\/[a-f0-9-]{36}(?:\/(?:complete|analyze|parts\/[1-9][0-9]?))?)?)?))?)$/;
 const info = {
   file_id: fixture.file_id, name: fixture.name, bytes: fixture.bytes, sha256: fixture.sha256,
   video_path: fixture.asset_path, review_path: reviewPath,
@@ -36,7 +37,7 @@ function json(body, status) {
 const secret = async value => typeof value === 'string' ? value.trim() : await value?.get?.();
 
 async function privateWorkspace(request, env, pathname, origin) {
-  const entry = request.method === 'GET' && (pathname === WORKSPACE || pathname === WORKSPACE + '/');
+  const entry = request.method === 'GET' && (pathname === WORKSPACE || pathname === WORKSPACE + '/' || pathname === '/mac-upload');
   const caller = request.headers.get('Origin');
   if (request.method !== 'GET' && caller && caller !== origin) {
     return json({ error: 'Open the review in MakeRoom.' }, 403);
@@ -192,7 +193,7 @@ export default {
     const url = new URL(request.url);
     const { origin } = url;
     const pathname = url.pathname === REVIEW_ENTRY ? WORKSPACE : url.pathname;
-    if (PRIVATE_ACTION.test(pathname)) return privateWorkspace(request, env, pathname, origin);
+    if (PRIVATE_ACTION.test(pathname) || MAC_UPLOAD_ACTION.test(pathname)) return privateWorkspace(request, env, pathname, origin);
     if (request.method === 'POST' && pathname === reviewPath) return review(request, env);
     if (request.method === 'POST' && pathname.startsWith('/api/storage/review/')) {
       const caller = request.headers.get('Origin');

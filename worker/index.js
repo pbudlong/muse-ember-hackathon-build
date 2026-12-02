@@ -3,6 +3,7 @@ import { emberAdmin, emberCredits, recordSpend, reserveSpend } from './ember-bud
 import { fileEvidenceContract, reviewStorageFile } from './file-evidence.js';
 import { browserReviewRoute, publicDemoReview } from './browser-review.js';
 import { nativeStorageRoute, WORKSPACE_PATH } from './native-storage.js';
+import { isMacUploadRoute, macUploadRoute } from './mac-upload.js';
 
 const FIXTURE = {
   id: 'V01',
@@ -563,6 +564,9 @@ export default {
         if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) throw new Problem(401, 'Open the private review from MakeRoom.');
         const guest = await digest(new TextEncoder().encode(token));
         const target = path.slice(GUEST_REVIEW_PREFIX.length);
+        if (isMacUploadRoute(target)) {
+          return await macUploadRoute(request, env, target, { body, bill, json, noCache, Problem }, guest);
+        }
         if (target === WORKSPACE_PATH || target.startsWith(WORKSPACE_PATH + '/')) {
           return await nativeStorageRoute(request, env, target, { body, json, noCache, Problem }, guest);
         }

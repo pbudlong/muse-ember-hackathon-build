@@ -144,6 +144,18 @@ export async function workspaceUploadSource(env, workspaceId, sourceId, name, si
   return file;
 }
 
+export async function workspaceReviewStatuses(env, id) {
+  const { results } = await env.DB.prepare('SELECT id, source_id, status, result FROM browser_reviews WHERE workspace_id=? AND created>? ORDER BY created')
+    .bind(id, freshAfter()).all();
+  return results.map(row => {
+    const data = row.result ? JSON.parse(row.result) : {};
+    const { summary, keep_reason, quote, timeline, page, coverage_note, scope_label, message } = data;
+    const evidence = row.status === 'ready'
+      ? { summary, keep_reason, quote, timeline, page, coverage_note, scope_label } : null;
+    return { id: row.id, source_id: row.source_id, status: row.status, evidence, message };
+  });
+}
+
 export async function nativeStorageRoute(request, env, path, { body, json, noCache, Problem }, guest = null) {
   const suffix = path.slice(WORKSPACE_PATH.length);
   const origin = request.headers.get('Origin');
@@ -178,16 +190,6 @@ export async function nativeStorageRoute(request, env, path, { body, json, noCac
   }
   const id = suffix.slice(1);
   const inventory = await getWorkspace(env, id, Problem, guest);
-  const { results } = await env.DB.prepare('SELECT id, source_id, status, result FROM browser_reviews WHERE workspace_id=? AND created>? ORDER BY created')
-    .bind(id, freshAfter()).all();
-  const reviews = results.map(row => {
-    let evidence = null;
-    if (row.status === 'ready' && row.result) {
-      const { summary, keep_reason, quote, timeline, page, coverage_note, scope_label } = JSON.parse(row.result);
-      evidence = { summary, keep_reason, quote, timeline, page, coverage_note, scope_label };
-    }
-    const message = row.status === 'review' && row.result ? JSON.parse(row.result).message : null;
-    return { id: row.id, source_id: row.source_id, status: row.status, evidence, message };
-  });
-  return new Response(storagePage({ id, inventory, reviews }), { headers });
+  const reviews = await workspaceReviewStatuses(env, id);
+  return new Response(storagePage({ id, inventory, reviews, macHandoff: Boolean(guest) }), { headers });
 }

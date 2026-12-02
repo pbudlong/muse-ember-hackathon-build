@@ -1,5 +1,5 @@
 import { escape, page } from './browser-review-ui.js';
-import { uploadBrowserFile } from './browser-upload.js';
+import { reviewAttachment, uploadBrowserFile } from './browser-upload.js';
 import { planPreviews, supportsPreview } from './native-preview-queue.js';
 
 const STORAGE_TITLE = "Your Storage Optimizer - MakeRoom without losing what's important";
@@ -43,7 +43,95 @@ function submitInventory() {
   });
 }
 
-function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }, nextPreviews) {
+function runMacHandoffs(config, { consent, active, done, showEvidence, state, sync }) {
+  const buttons = [...document.querySelectorAll('button[data-mac-upload]')];
+  const pending = new Set();
+  const issuing = new Set();
+  const root = '/storage-workspace/' + config.id;
+  let timer;
+  let inFlight = false;
+  async function request(path, options) {
+    const response = await fetch(root + path, options);
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not get the preview status.');
+    return result;
+  }
+  function updateButtons() {
+    for (const button of buttons) button.disabled = !consent.checked || active.has(button.dataset.macUpload)
+      || done.has(button.dataset.macUpload) || pending.has(button.dataset.macUpload) || issuing.has(button.dataset.macUpload);
+  }
+  async function refresh() {
+    if (inFlight) return;
+    clearTimeout(timer);
+    inFlight = true;
+    try {
+      const { reviews, handoffs } = await request('/preview-status');
+      const previous = new Set(pending);
+      pending.clear();
+      for (const handoff of handoffs) {
+        const id = handoff.source_id;
+        const review = reviews.findLast(candidate => candidate.source_id === id);
+        if (done.has(id) || active.has(id) || review?.evidence) continue;
+        pending.add(id);
+        const messages = {
+          waiting_for_mac: 'Waiting for the approved file on the Mac.',
+          waiting_for_file: 'Mac upload opened. Waiting for the approved file.',
+          uploading: 'Uploading the approved file…', uploaded: 'Upload verified. Waiting for analysis.',
+          processing: 'Reviewing the approved file…',
+        };
+        state(id, review?.message || messages[review?.status] || messages[handoff.status]);
+      }
+      for (const id of previous) {
+        if (!pending.has(id) && !done.has(id) && !active.has(id)
+            && !reviews.some(review => review.source_id === id && review.evidence)) {
+          state(id, 'The Mac upload link expired. Create a new link if the file still needs review.');
+        }
+      }
+      for (const review of reviews) {
+        const id = review.source_id;
+        if (!review.evidence || done.has(id) || active.has(id)) continue;
+        done.add(id);
+        showEvidence(id, review.evidence, review.id);
+      }
+      sync();
+    } catch {
+      // Keep the last known state and retry a pending Mac upload on transient failures.
+    } finally {
+      inFlight = false;
+      updateButtons();
+      if (pending.size) timer = setTimeout(refresh, 4000);
+    }
+  }
+  consent.addEventListener('change', updateButtons);
+  for (const button of buttons) button.addEventListener('click', async () => {
+    const id = button.dataset.macUpload;
+    const details = button.nextElementSibling;
+    if (!consent.checked || done.has(id) || active.has(id) || pending.has(id) || issuing.has(id)) return;
+    issuing.add(id);
+    updateButtons();
+    try {
+      const { path } = await request('/handoff', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source_id: id, approved: true }),
+      });
+      if (!/^\/mac-upload#[0-9a-f]{64}$/.test(path)) throw new Error('Invalid Mac upload link.');
+      const link = document.createElement('a');
+      link.href = path;
+      link.textContent = 'Open private upload on the Mac';
+      details.replaceChildren(link, document.createTextNode(' · Open in the dedicated local Chrome window. This review updates here.'));
+      pending.add(id);
+      void refresh();
+    } catch (error) {
+      details.textContent = error.message;
+    } finally {
+      issuing.delete(id);
+      updateButtons();
+    }
+  });
+  updateButtons();
+  void refresh();
+}
+
+function runPreviews(config, upload, media, prepareReview, nextPreviews, manageMacHandoffs) {
   const consent = document.querySelector('#preview-approval');
   const inputs = [...document.querySelectorAll('input[data-source]')];
   const skips = [...document.querySelectorAll('button[data-skip]')];
@@ -92,12 +180,12 @@ function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }
     }));
     queueStatus.textContent = next.length
       ? consent.checked ? 'Attach the approved files to start their previews.' : 'Previews are waiting for approval to send the listed files for analysis.'
-      : 'The automatic preview queue is complete.';
+      : done.size ? 'No more files are queued for automatic previews.' : 'No files have been previewed in this review.';
   }
   function state(id, message) {
     for (const row of rows.get(id) || []) row.textContent = message;
   }
-  function showEvidence(id, evidence) {
+  function showEvidence(id, evidence, reviewId) {
     for (const row of rows.get(id) || []) {
       row.replaceChildren(element('p', evidence.summary));
       if (evidence.scope_label) row.append(element('p', evidence.scope_label));
@@ -109,6 +197,7 @@ function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }
       if (evidence.page) row.append(element('p', 'Source page ' + evidence.page));
       row.append(element('h4', 'Why it’s worth keeping'), element('p', evidence.keep_reason));
       if (evidence.coverage_note) row.append(element('p', evidence.coverage_note));
+      if (reviewId) row.append(element('p', 'MakeRoom review ID ' + reviewId));
     }
   }
   function mediaReady(video, event, start) {
@@ -174,7 +263,7 @@ function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }
   for (const existing of config.reviews) {
     if (existing.evidence) {
       done.add(existing.source_id);
-      showEvidence(existing.source_id, existing.evidence);
+      showEvidence(existing.source_id, existing.evidence, existing.id);
     } else if (existing.status === 'review' && !done.has(existing.source_id)) {
       skipped.add(existing.source_id);
       state(existing.source_id, existing.message || 'Preview unavailable for this review.');
@@ -188,6 +277,7 @@ function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }
     sync();
   });
   sync();
+  if (config.macHandoff) manageMacHandoffs(config, { consent, active, done, showEvidence, state, sync });
   async function review(id, file, firstPage) {
     const expected = files.get(id);
     if (!file || !consent.checked || active.has(id) || done.has(id)) return;
@@ -195,50 +285,27 @@ function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }
       state(id, 'Choose the exact file shown in this row.');
       return;
     }
-    const pdf = expected.content_type === 'application/pdf';
-    const quickTime = expected.content_type === 'video/quicktime';
     active.add(id);
     sync();
-    let prepared;
+    let release;
     try {
       const report = message => state(id, message);
-      const uploadInput = (attachment, type, preparation, sourceSha) =>
-        upload(attachment, { type, sourceId: id, workspaceId: config.id, report, original: file, preparation, sourceSha });
-      let result, analyzedFile = file, analyzedType = expected.content_type;
-      if (quickTime) {
-        const sourceSha = await checkSource(file, expected.sha256);
-        report('Preparing the QuickTime video with its audio…');
-        prepared = await prepareMovie(file, report);
-        analyzedFile = prepared.attachment;
-        analyzedType = 'video/mp4';
-        result = await uploadInput(analyzedFile, analyzedType, 'mov', sourceSha);
-      } else if (!pdf || (!firstPage && file.size <= 1024 ** 3)) {
-        result = await uploadInput(file, analyzedType, 'whole').catch(error => {
-          if (!pdf || !error.message.includes('size')) throw error;
-          return null;
-        });
-      }
-      if (pdf && (!result || ['review', 'retry_upload'].includes(result.status))) {
-        if (expected.sha256) report('Checking the selected PDF against the source…');
-        const sourceSha = await checkSource(file, expected.sha256);
-        report('Rendering the first page of the PDF…');
-        analyzedFile = await firstPdfPage(file);
-        analyzedType = 'image/jpeg';
-        result = await uploadInput(analyzedFile, analyzedType, 'pdf_page', sourceSha);
-      }
+      const prepared = await prepareReview(file, expected, { upload, media, workspaceId: config.id, report, firstPage });
+      const { review: result, input: analyzedFile, type: analyzedType } = prepared;
+      release = prepared.release;
       if (result.file_id !== id || result.bytes !== analyzedFile.size || result.status !== 'ready' || !result.evidence) {
         if (result.status === 'review') skipped.add(id);
         state(id, result.evidence?.message || 'Preview unavailable for this review.');
       } else {
         done.add(id);
-        showEvidence(id, result.evidence);
+        showEvidence(id, result.evidence, result.id);
         const image = await sourceImage(analyzedFile, analyzedType, result.evidence.timeline).catch(() => null);
         showImage(id, image, expected.name);
       }
     } catch (error) {
       state(id, error.message);
     } finally {
-      await prepared?.release();
+      await release?.();
       active.delete(id);
       sync();
     }
@@ -319,7 +386,7 @@ ${storage.observation ? '<p class="subtle">' + (previous ? 'Previous inventory �
 <details><summary>Coverage</summary><ul>${storage.coverage.map(item => `<li>${escape(item.source)} · ${escape(item.status)}${item.note ? ' · ' + escape(item.note) : ''}</li>`).join('')}</ul></details></section>`;
 }
 
-function fileList(label, volume, ranked, files) {
+function fileList(volume, ranked, files, macHandoff) {
   return ranked.length ? '<ol>' + ranked.map(entry => {
     const file = files.get(entry.id);
     const location = file.locations.find(item => item.volume === volume);
@@ -334,23 +401,26 @@ function fileList(label, volume, ranked, files) {
 ${file.preview_blocked ? '' : '<button hidden type="button" data-skip="' + escape(file.id) + '">Skip unavailable preview</button>'}
 ${pdf && file.size_bytes > 50_000_000 ? '<label><input type="checkbox" data-first-page> Preview only the first page</label>' : ''}`
       : '';
+    const macAction = macHandoff && available && (!file.ambiguous || file.sha256)
+      ? '<button disabled type="button" data-mac-upload="' + escape(file.id) + '" aria-label="Create Mac upload link for ' + escape(file.name)
+        + '">Create Mac upload link</button><p aria-live="polite"></p>' : '';
     const reason = file.preview_blocked ? 'Preview unavailable · ' + file.preview_blocked
       : !available ? 'Preview unavailable for this file type or size.'
       : file.ambiguous ? 'Preview pending · choose the exact copy from the displayed location.' : 'Preview pending.';
     return `<li id="file-${volume}-${escape(file.id)}"><strong>${escape(file.name)}</strong><p class="subtle">${escape(measure)}${location.path ? ' · ' + escape(location.path) : ''}${oldDate ? ' · ' + when + date(oldDate) : ''}</p>
-<div data-preview="${escape(file.id)}" aria-live="polite">${escape(reason)}</div>${attach}</li>`;
+<div data-preview="${escape(file.id)}" aria-live="polite">${escape(reason)}</div>${attach}${macAction}</li>`;
   }).join('') + '</ol>' : '<p>No verified file candidates for this location.</p>';
 }
 
-function storageFiles(label, volume, ranked, candidates, files) {
+function storageFiles(label, volume, ranked, candidates, files, macHandoff) {
   const shown = new Set(ranked.map(entry => entry.id));
   const more = candidates.filter(entry => !shown.has(entry.id));
-  return `<section><h2>${label} · Largest files</h2>${fileList(label, volume, ranked, files)}
-${more.length ? '<details><summary>More files for preview</summary>' + fileList(label, volume, more, files) + '</details>' : ''}
+  return `<section><h2>${label} · Largest files</h2>${fileList(volume, ranked, files, macHandoff)}
+${more.length ? '<details><summary>More files for preview</summary>' + fileList(volume, more, files, macHandoff) + '</details>' : ''}
 </section>`;
 }
 
-export function storagePage({ id, inventory, reviews, example, scan }) {
+export function storagePage({ id, inventory, reviews, example, scan, macHandoff = false }) {
   const style = `<style>textarea{display:block;width:100%;margin:.4rem 0;font:inherit;padding:.7rem}textarea::placeholder{color:#647069}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .storage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.storage-grid>section{margin-bottom:0}
 .storage-workspace li input{margin-bottom:.5rem}.storage-workspace figure{margin:.75rem 0}.storage-workspace img{display:block;max-width:100%;max-height:18rem}h4{margin:.6rem 0 .2rem}form label{margin-top:1rem}@media(max-width:650px){.storage-grid{grid-template-columns:1fr}}</style>`;
@@ -371,11 +441,14 @@ ${inventory.scan?.excluded ? '<p class="subtle">' + inventory.scan.excluded + ' 
 <p>Continue into previews as part of this review. The queue starts with the largest eligible files, up to two successful previews per storage location. A file in both views is reviewed once.</p>
 <ol id="next-previews">${next.map(id => '<li>' + escape(files.get(id).name) + '</li>').join('')}</ol>
 <p id="preview-queue-status" role="status">${next.length ? 'Previews are waiting for approval to send the listed files for analysis.' : 'The automatic preview queue is complete.'}</p>
-<details open><summary>Continue with Muse</summary><p>Before returning the review, try the listed previews. Use any approval already given for these specific files. Otherwise, ask once to send the named files for AI analysis, then resume the review after approval. Activate the approval checkbox and attach accessible files. If Muse cannot attach a file, use its skip button and continue with the next candidate. Report the preview results and any access gaps in Muse.</p></details>
+<details open><summary>Continue with Muse</summary>
+<p>Before returning the review, ask once to send the named files for analysis if approval is still needed. Activate the approval checkbox and attach accessible files.</p>
+${macHandoff ? '<p>For a file that needs the Mac, choose <strong>Create Mac upload link</strong> in its row. Use Muse Computer Control to open that link in the dedicated local Chrome window and select the approved file. Keep this original review open and wait for the evidence and MakeRoom review ID. If Mac access fails, report that the preview could not start.</p>' : ''}
+<p>Report completed previews and any access gaps in Muse. A file listing gives location and size only.</p></details>
 <label><input type="checkbox" id="preview-approval"> I approve sending the files I attach for analysis</label>
 <label for="preview-files">Attach the approved files for preview</label><input id="preview-files" type="file" multiple disabled accept=".mov,.mp4,.pdf,.jpg,.jpeg,.png">
 </section>
-${storageFiles('Your Mac', 'mac', inventory.ranked.mac, candidates.mac, files)}${storageFiles('iCloud', 'icloud', inventory.ranked.icloud, candidates.icloud, files)}
+${storageFiles('Your Mac', 'mac', inventory.ranked.mac, candidates.mac, files, macHandoff)}${storageFiles('iCloud', 'icloud', inventory.ranked.icloud, candidates.icloud, files, macHandoff)}
 </div><script type="module">import * as media from '/storage-workspace/assets/preview.js';
-(${runPreviews.toString()})(${safeJSON({ id, files: inventory.files, reviews, queues })}, ${uploadBrowserFile.toString()}, media, ${planPreviews.toString()})</script>`);
+(${runPreviews.toString()})(${safeJSON({ id, files: inventory.files, reviews, queues, macHandoff })}, ${uploadBrowserFile.toString()}, media, ${reviewAttachment.toString()}, ${planPreviews.toString()}, ${runMacHandoffs.toString()})</script>`);
 }
