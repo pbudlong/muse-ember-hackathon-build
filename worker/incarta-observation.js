@@ -45,8 +45,9 @@ export async function observe(request, env, { boundedBytes, encode, digest, bill
 export async function compareCameras(request, env, context) {
   const { boundedBytes, Problem } = context;
   if (request.headers.get('Content-Type') !== 'application/json') throw new Problem(415, 'Use application/json.');
-  const bytes = await boundedBytes(request, 12 * 1024 * 1024);
-  const comparison = cameraComparison(bytes, Problem);
+  const live = request.headers.get('X-Incarta-Mode') === 'public-network';
+  const bytes = await boundedBytes(request, (live ? 24 : 12) * 1024 * 1024);
+  const comparison = cameraComparison(bytes, Problem, live);
   return await infer(env, { bytes, type: 'application/json', mode: 'camera-comparison-v1', ...comparison }, context);
 }
 

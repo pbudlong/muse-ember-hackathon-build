@@ -1,4 +1,10 @@
-# MakeRoom
+# Incarta
+
+Incarta searches recent frames from eight public webcams in Mount Rainier and Yellowstone. Describe what you want to see to get the clearest matching frame, its age, the visual reason it won, and a link to the live camera. Incarta reports when there is no clear match. The standalone app compares frames through the Meta Model API.
+
+[Open Incarta](https://incarta.pete887281.chatgpt.site/) · [Public app source](incarta/)
+
+## Earlier MakeRoom prototype
 
 MakeRoom helps people free space on their Mac and in iCloud while preserving files that matter. Muse is the interface. It shows what the storage assessment accounted for, reports coverage gaps, and brings exact quotes and timestamped stills into the conversation for videos worth keeping.
 

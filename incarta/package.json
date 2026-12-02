@@ -1,0 +1,1 @@
+{"name":"incarta-camera-search","private":true,"type":"module","scripts":{"build":"node scripts/build.mjs"},"devDependencies":{"esbuild":"0.25.12"}}
