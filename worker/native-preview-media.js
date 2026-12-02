@@ -4,11 +4,15 @@ import { getDocument, GlobalWorkerOptions, PDFDataRangeTransport } from 'pdfjs-d
 
 const limit = 1024 ** 3;
 
-export async function checkSource(file, expected) {
-  if (!expected) return null;
+export async function fingerprintSource(file) {
   const hash = sha256.create();
   for await (const bytes of file.stream()) hash.update(bytes);
-  const actual = Array.from(hash.digest(), byte => byte.toString(16).padStart(2, '0')).join('');
+  return Array.from(hash.digest(), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function checkSource(file, expected) {
+  if (!expected) return null;
+  const actual = await fingerprintSource(file);
   if (actual !== expected) throw new Error('This file’s bytes differ from the source selected for review.');
   return actual;
 }

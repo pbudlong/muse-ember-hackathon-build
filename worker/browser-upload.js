@@ -40,7 +40,7 @@ export async function reviewAttachment(file, expected, {
 }) {
   let prepared;
   let input = file, type = expected.content_type;
-  const send = (preparation, sourceSha) => upload(input, {
+  const send = (preparation, sourceSha = expected.sha256) => upload(input, {
     type, sourceId: expected.id, workspaceId, jobsPath, report, original: file, preparation, sourceSha,
   });
   try {

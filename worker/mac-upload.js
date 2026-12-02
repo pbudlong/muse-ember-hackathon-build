@@ -22,8 +22,8 @@ async function createTicket(request, env, workspaceId, guest, { body, Problem, j
   const file = ranked.some(entry => entry.id === sourceId) && inventory.files.find(entry => entry.id === sourceId);
   if (approved !== true) throw new Problem(422, 'Approve sending this specific file for analysis first.');
   if (!file || !supportsPreview(file)) throw new Problem(422, 'Choose a supported file from this review.');
-  if (file.ambiguous && !file.sha256) {
-    throw new Problem(422, 'Choose a file whose name and size identify a single copy, or use an exact source hash.');
+  if (file.ambiguous && !file.sha256 && !file.locations.some(location => location.path)) {
+    throw new Problem(422, 'Identify the folder of the specific copy to review first.');
   }
   const now = Date.now();
   const ticketUntil = now + TICKET_TTL;
@@ -91,16 +91,20 @@ async function delegatedReview(request, env, match, guest, context) {
   if (!route) {
     if (request.method !== 'GET') throw new Problem(405, 'This Mac upload action is unavailable.');
     const { name, size_bytes, content_type, sha256 } = file;
-    return json({ file: { id: file.id, name, size_bytes, content_type, sha256 } });
+    return json({ file: { id: file.id, name, size_bytes, content_type, sha256, ambiguous: file.ambiguous } });
   }
   if (reviewId) {
     const job = await env.DB.prepare('SELECT id FROM browser_reviews WHERE id=? AND workspace_id=? AND source_id=?')
       .bind(reviewId, grant.workspace_id, grant.source_id).first();
     if (!job) throw new Problem(404, 'This file review is unavailable.');
   }
-  const scopedBody = route === '/jobs' ? async req => ({
-    ...await body(req), workspace_id: grant.workspace_id, source_id: grant.source_id,
-  }) : body;
+  const scopedBody = route === '/jobs' ? async req => {
+    const data = await body(req);
+    if (file.ambiguous && !file.sha256 && !/^[a-f0-9]{64}$/.test(data?.source_sha256 ?? '')) {
+      throw new Problem(422, 'Verify the selected copy in the Mac upload page before sending it.');
+    }
+    return { ...data, workspace_id: grant.workspace_id, source_id: grant.source_id };
+  } : body;
   const response = await browserReviewRoute(request, env, '/browser-review' + route, { ...context, body: scopedBody }, grant.guest_hash);
   if (request.method === 'PUT') return response;
   const result = await response.json();

@@ -25,6 +25,7 @@ async function runMacUpload(upload, prepareReview, media) {
     if (!id || !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Open the private Mac upload link from your storage review.');
     const { file } = await json('/mac-upload/' + id);
     title.textContent = file.name + ' · ' + file.size_bytes.toLocaleString() + ' bytes';
+    document.querySelector('#mac-copy-note').hidden = !file.ambiguous;
     input.accept = file.content_type === 'video/quicktime' ? '.mov,video/quicktime' : file.content_type;
     form.hidden = false;
     report('Choose the approved file from this Mac.');
@@ -37,7 +38,10 @@ async function runMacUpload(upload, prepareReview, media) {
         if (selected.name !== file.name || selected.size !== file.size_bytes) {
           throw new Error('Choose the exact file shown above.');
         }
-        const prepared = await prepareReview(selected, file, {
+        if (file.ambiguous && !file.sha256) report('Fingerprinting the selected copy…');
+        const verified = file.ambiguous && !file.sha256
+          ? { ...file, sha256: await media.fingerprintSource(selected) } : file;
+        const prepared = await prepareReview(selected, verified, {
           upload, media, report, jobsPath: '/mac-upload/' + id + '/jobs',
         });
         const { review } = prepared;
@@ -63,6 +67,7 @@ export function macUploadPage() {
 <p>MakeRoom will put the preview in the original storage review.</p>
 <section>
 <p id="mac-source"></p>
+<p id="mac-copy-note" hidden>Choose the approved copy from its specific folder. The evidence will describe the attached copy.</p>
 <div id="mac-upload-form" hidden>
 <label for="mac-file">Choose the approved file</label>
 <input id="mac-file" type="file">

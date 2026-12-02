@@ -76,10 +76,18 @@ async function start(env, payload, Problem, guest) {
   const workspace = payload.workspace_id ?? null;
   if ((guest || preparation !== 'whole') && workspace === null) throw new Problem(422, 'Start a private storage review before attaching files.');
   const file = workspace !== null ? await workspaceUploadSource(env, workspace, sourceId, name, size, type, Problem, guest, payload) : null;
+  const browserSha = typeof payload.source_sha256 === 'string' && /^[a-f0-9]{64}$/.test(payload.source_sha256)
+    ? payload.source_sha256 : null;
+  const sourceSha = preparation === 'whole' ? (file?.sha256 ?? browserSha) : null;
   const existing = workspace === null ? null : await env.DB.prepare(
     'SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=? AND preparation=?',
   ).bind(workspace, sourceId, preparation).first();
-  if (existing) return { ...reviewResult(existing, guest), part_bytes: PART_BYTES };
+  if (existing) {
+    if (sourceSha && existing.expected_sha256 && sourceSha !== existing.expected_sha256) {
+      throw new Problem(409, 'This file row is already bound to a different copy.');
+    }
+    return { ...reviewResult(existing, guest), part_bytes: PART_BYTES };
+  }
   if (guest && !await reserveSpend(env, guestSpendKey(id), { publicDemo: true })) {
     throw new Problem(429, 'The app has reached its live review limit. The storage list is still available.');
   }
@@ -90,11 +98,14 @@ async function start(env, payload, Problem, guest) {
       `INSERT OR IGNORE INTO browser_reviews (id, created, name, source_id, size, content_type, upload_id, status, workspace_id, expected_sha256, preparation)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?, ?) RETURNING *`,
     ).bind(id, Date.now(), name, sourceId, size, type, upload.uploadId, workspace,
-      preparation === 'whole' ? file?.sha256 ?? null : null, preparation).first();
+      sourceSha, preparation).first();
     if (row) return { ...reviewResult(row, guest), part_bytes: PART_BYTES };
     const current = await env.DB.prepare('SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=? AND preparation=?')
       .bind(workspace, sourceId, preparation).first();
     if (!current) throw new Problem(409, 'This review could not be started.');
+    if (sourceSha && current.expected_sha256 && sourceSha !== current.expected_sha256) {
+      throw new Problem(409, 'This file row is already bound to a different copy.');
+    }
     await upload.abort().catch(() => {});
     if (guest) await releaseGuestSpend(env, id);
     return { ...reviewResult(current, guest), part_bytes: PART_BYTES };

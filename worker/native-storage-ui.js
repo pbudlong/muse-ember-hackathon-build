@@ -401,7 +401,7 @@ function fileList(volume, ranked, files, macHandoff) {
 ${file.preview_blocked ? '' : '<button hidden type="button" data-skip="' + escape(file.id) + '">Skip unavailable preview</button>'}
 ${pdf && file.size_bytes > 50_000_000 ? '<label><input type="checkbox" data-first-page> Preview only the first page</label>' : ''}`
       : '';
-    const macAction = macHandoff && available && (!file.ambiguous || file.sha256)
+    const macAction = macHandoff && available && (!file.ambiguous || file.sha256 || location.path)
       ? '<button disabled type="button" data-mac-upload="' + escape(file.id) + '" aria-label="Create Mac upload link for ' + escape(file.name)
         + '">Create Mac upload link</button><p aria-live="polite"></p>' : '';
     const reason = file.preview_blocked ? 'Preview unavailable · ' + file.preview_blocked
@@ -443,7 +443,7 @@ ${inventory.scan?.excluded ? '<p class="subtle">' + inventory.scan.excluded + ' 
 <p id="preview-queue-status" role="status">${next.length ? 'Previews are waiting for approval to send the listed files for analysis.' : 'The automatic preview queue is complete.'}</p>
 <details open><summary>Continue with Muse</summary>
 <p>Before returning the review, ask once to send the named files for analysis if approval is still needed. Activate the approval checkbox and attach accessible files.</p>
-${macHandoff ? '<p>For a file that needs the Mac, choose <strong>Create Mac upload link</strong> in its row. Use Muse Computer Control to open that link in the dedicated local Chrome window and select the approved file. Keep this original review open and wait for the evidence and MakeRoom review ID. If Mac access fails, report that the preview could not start.</p>' : ''}
+${macHandoff ? '<p>Use <strong>Create Mac upload link</strong> for a supported file on the Mac or iCloud Drive, including files larger than the direct copy-out limit. If copies have the same name and size, use the specific folder the owner approved and select that exact path. Open the upload link using Muse Computer Control in the dedicated local Chrome window. Keep this original review open and wait for the evidence and MakeRoom review ID. If Mac access fails, report that the preview could not start.</p>' : ''}
 <p>Report completed previews and any access gaps in Muse. A file listing gives location and size only.</p></details>
 <label><input type="checkbox" id="preview-approval"> I approve sending the files I attach for analysis</label>
 <label for="preview-files">Attach the approved files for preview</label><input id="preview-files" type="file" multiple disabled accept=".mov,.mp4,.pdf,.jpg,.jpeg,.png">
