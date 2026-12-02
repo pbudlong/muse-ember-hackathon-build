@@ -1,4 +1,3 @@
-import { cameras } from './network.js';
 
 export const maxAgeMs = 15 * 60 * 1000;
 const maxBytes = 3100000;
@@ -44,22 +43,60 @@ export function base64(bytes) {
   for (let i=0;i<bytes.length;i+=24576) chunks.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))));
   return chunks.join('');
 }
-async function frame(camera) {
-  const url=new URL(camera.source);
-  url.searchParams.set('t',String(Math.floor(Date.now()/30000)));
-  const res=await fetch(url, {redirect:'manual',signal:AbortSignal.timeout(10000)});
-  if(!res.ok) throw Error('source HTTP '+res.status);
-  if(Number(res.headers.get('content-length'))>maxBytes) throw Error('frame exceeds size limit');
-  const bytes=new Uint8Array(await res.arrayBuffer());
-  if(bytes.length>maxBytes || bytes.length<1500 || bytes[0]!==255 || bytes[1]!==216) throw Error('invalid frame, '+res.headers.get('content-type')+', '+bytes.length+' bytes');
-  const capture=cameraTime(bytes,camera.zone);
-  const time=Number.isFinite(capture)?capture:Date.parse(res.headers.get('last-modified') || '');
-  const age=Date.now()-time;
-  if(!Number.isFinite(age) || age>maxAgeMs || age< -90000) throw Error('invalid age in seconds: '+Math.round(age/1000));
-  return {camera, time:new Date(time).toISOString(), clock:Number.isFinite(capture)?'captured':'published', bytes};
+export function frameReader() {
+  let singapore;
+  async function locate(camera) {
+    if(camera.provider==='DriveBC'){
+      const id=camera.id.slice(3);
+      if(!/^\d+$/.test(id))throw Error('Unknown source identifier');
+      const reply=await fetch('https://www.drivebc.ca/api/webcams/'+id+'/',{signal:AbortSignal.timeout(5000)});
+      if(!reply.ok)throw Error('DriveBC metadata unavailable');
+      const meta=await reply.json();
+      if(String(meta.id)!==id || !meta.last_update_modified)throw Error('No confirmed publication time');
+      const image=new URL(meta.links?.imageDisplay || '',camera.source);
+      if(image.origin+image.pathname!==camera.source || meta.is_on===false || meta.marked_stale)throw Error('No current image for this camera');
+      return {url:image.href,measured:Date.parse(meta.last_update_modified),published:true};
+    }
+    if(camera.provider!=='Singapore LTA')return {url:camera.source};
+    singapore ??= fetch(camera.source,{signal:AbortSignal.timeout(5500)}).then(async r=>{
+      if(!r.ok)throw Error('Singapore camera manifest unavailable');
+      return (await r.json()).items?.[0]?.cameras || [];
+    });
+    const view=(await singapore).find(c=>'sg-'+c.camera_id===camera.id);
+    if(!view || !view.image.startsWith('https://images.data.gov.sg/api/traffic-images/'))throw Error('Image is unavailable');
+    return {url:view.image,measured:Date.parse(view.timestamp)};
+  }
+  return async camera=>{
+    const {url,measured,published}=await locate(camera);
+    const address=new URL(url);
+    if(camera.featured)address.searchParams.set('t',String(Math.floor(Date.now()/30000)));
+    const opts={redirect:'manual',signal:AbortSignal.timeout(5500)};
+    if(camera.provider==='Fintraffic')opts.headers={'Digitraffic-User':'Incarta public view search'};
+    let res=await fetch(address,opts);
+    if([301,302,307,308].includes(res.status)){
+      const target=new URL(res.headers.get('location')||'',address);
+      if(target.protocol!=='https:' || target.host!==address.host)throw Error('Unexpected source redirect');
+      res=await fetch(target,opts);
+    }
+    if(!res.ok || Number(res.headers.get('content-length'))>maxBytes)throw Error('Image unavailable');
+    const bytes=new Uint8Array(await res.arrayBuffer());
+    if(bytes.length<1000 || bytes.length>maxBytes || bytes[0]!==255 || bytes[1]!==216)throw Error('No camera JPEG available');
+    const exif=(camera.featured || camera.provider==='Statens vegvesen' || camera.id.startsWith('nps-air-'))?cameraTime(bytes,camera.zone):NaN;
+    const capture=Number.isFinite(measured)?measured:exif;
+    const time=Number.isFinite(capture)?capture:Date.parse(res.headers.get('last-modified')||'');
+    if(!Number.isFinite(time) || Date.now()-time>maxAgeMs || time-Date.now()>90000)throw Error('No recent provider timestamp');
+    return {camera,bytes,time:new Date(time).toISOString(),clock:Number.isFinite(capture)&&!published?'captured':'published'};
+  };
 }
-export async function freshFrames(issues = []) {
-  const settled=await Promise.allSettled(cameras.map(frame));
-  for(const [i,r] of settled.entries())if(r.status==='rejected') { const reason=String(r.reason?.message).slice(0,120); issues.push({camera:cameras[i].id,reason}); console.warn('frame unavailable',cameras[i].id,reason); }
-  return settled.flatMap(r=>r.status==='fulfilled'?[r.value]:[]);
+export async function freshFrames(candidates) {
+  const read=frameReader(),frames=[];
+  let attempted=0;
+  while(attempted<candidates.length && frames.length<8){
+    const batch=candidates.slice(attempted,attempted+8-frames.length);
+    const ready=await Promise.allSettled(batch.map(read));
+    attempted+=batch.length;
+    frames.push(...ready.filter(r=>r.status==='fulfilled').map(r=>r.value));
+    if(attempted>=16 && frames.length>=3)break;
+  }
+  return {frames,attempted};
 }

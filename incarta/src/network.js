@@ -15,3 +15,37 @@ export const cameras = entries.map(([id, name, park, source, page]) => ({
   id, name, park, source: new URL(source,nps).href, liveUrl: nps+'media/webcam/view.htm?id='+page,
   zone: park === rainier ? 'America/Los_Angeles' : 'America/Denver',
 }));
+
+const originalTags = [
+  'mountain summit peaks snow glacier alpine slopes evergreen forest weather washington cascade',
+  'mountain peaks summit road snow evergreen cascade pine alpine mountains washington',
+  'road forest parking intersection trees weather snow washington',
+  'mountain summit valley grassy hillside meadow wildlife bison snow montana',
+  'road highway snow driving tracks traffic forest wyoming',
+  'snow road entrance gate traffic pass mountains wyoming',
+  'geothermal steam terraces hot springs travertine hillside geyser wyoming',
+  'old faithful geyser thermal geothermal steam plume basin eruption wyoming',
+];
+export const featured = cameras.map((c,index)=>({
+  ...c,area:c.park,region:index<3?'Washington':index===3?'Montana':'Wyoming',country:'United States',
+  location:c.park+' National Park',provider:'National Park Service',tags:originalTags[index],featured:true,
+}));
+
+const yosemiteLandmarks=[
+  ['half-dome','Half Dome','halfdome','granite cliff summit snow Yosemite Valley Ahwahnee Meadow rock face forest'],
+  ['el-capitan','El Capitan','turtleback','granite cliff mountain Yosemite Valley Tunnel View pine forest clouds cliff face'],
+  ['yosemite-falls','Yosemite Falls','yosfalls','waterfall falls stream flowing water upper Yosemite Fall granite cliffs'],
+];
+export const yosemite=yosemiteLandmarks.map(([id,name,slug,tags])=>({
+  id:'yc-'+id,name,provider:'Yosemite Conservancy',area:'Yosemite National Park',region:'California',
+  country:'United States',location:'Yosemite National Park, California',zone:'America/Los_Angeles',tags,
+  source:'https://cdn.pixelcaster.com/public.pixelcaster.com/snapshots/yosemite-'+slug+'/latest_1920x.jpg',
+  liveUrl:'https://yosemite.org/webcams/'+id+'/',
+}));
+
+// Landmark position in the operator's published description of the El Capitan camera.
+export function visualQuestion(question) {
+  const text=question.trim();
+  const cue=' In the Yosemite Conservancy El Capitan view, El Capitan is the large granite wall on the left. Half Dome is in the distance. For a request to see El Capitan, verify the left wall is visibly identifiable. Return no match if fog conceals it.';
+  return /\bel capitan\b/i.test(text) && !/\btexas\b/i.test(text) && text.length+cue.length<=450 ? text+cue : text;
+}

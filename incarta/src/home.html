@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f5ec"><meta name="description" content="Describe what you want to see. Incarta searches recent public webcam frames from Mount Rainier and Yellowstone and finds the clearest view.">
+<meta name="theme-color" content="#f6f5ec"><meta name="description" content="Describe what you want to see. Incarta searches recent public webcam frames from parks, coastlines and roads and finds the clearest view.">
 <meta property="og:title" content="Incarta · Find a live view"><meta property="og:description" content="Search public webcams by what you want to see.">
 <title>Incarta · Find a live view</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/app.css"><script src="/app.js" defer></script>
 </head>
@@ -13,11 +13,13 @@
 <div class="query">
 <p class="kicker"><span></span>Public webcam finder</p>
 <h1>What do you <br>want to <em>see?</em></h1>
-<p class="intro">Find the clearest view across cameras in Mount Rainier and Yellowstone.</p>
+<p class="intro">Describe a scene or a place. Find a recent view across parks, waterways and roads around the world.</p>
 <form id="searchForm"><label class="sr" for="question">Describe what you want to see</label>
 <div class="inputWrap"><textarea id="question" name="question" maxlength="450" required rows="2" placeholder="A snowy mountain summit in clear view…"></textarea></div>
 <button id="submit" type="submit"><span class="searchIcon" aria-hidden="true"></span><span id="submitText">Find my view</span></button></form>
-<div class="examples" aria-label="Example searches"><span>Try</span><button type="button" data-example="Which camera gives me the clearest view of a geothermal plume and where it rises from the ground?">Geothermal steam</button><button type="button" data-example="Which camera gives me the clearest view along a road so I can judge the snow cover?">Snow on a road</button><button type="button" data-example="Where can I clearly see several bison together?">A bison herd</button></div>
+<div class="demoGroups" aria-label="Example searches">
+<div class="examples"><span>Yosemite</span><button type="button" data-example="Show me Half Dome in Yosemite">Half Dome</button><button type="button" data-example="Can I see El Capitan in Yosemite?">El Capitan</button><button type="button" data-example="Show me the waterfall at Yosemite Falls">Yosemite Falls</button></div>
+<div class="examples"><span>Yellowstone</span><button type="button" data-example="Show me steam at Old Faithful in Yellowstone">Old Faithful</button><button type="button" data-example="Show me Mammoth Hot Springs in Yellowstone">Mammoth Hot Springs</button></div></div>
 </div>
 <div class="viewColumn" id="view-column">
 <article id="feature" class="feature">
@@ -28,13 +30,15 @@
 <article id="feedback" class="feedback" hidden tabindex="-1">
 <div class="resultTop"><p id="resultKind" class="kicker"></p><span id="coverage"></span></div>
 <h2 id="resultTitle"></h2><p id="resultPlace"></p>
-<figure id="resultFigure" hidden><img id="resultImg" alt=""><figcaption><span id="age"></span><span id="frameClock"></span></figcaption></figure>
+<figure id="resultFigure" hidden><div class="resultPhoto"><img id="resultImg" alt=""><img id="operatorLogo" src="/assets/yosemite-conservancy.png" alt="Yosemite Conservancy" hidden></div><figcaption><span id="age"></span><span id="frameClock"></span></figcaption></figure>
 <div class="reasonBlock"><h3 id="reasonTitle"></h3><p id="reason"></p></div>
 <a id="liveLink" class="liveLink" hidden target="_blank" rel="noopener noreferrer">Open live camera <span aria-hidden="true">↗</span></a>
+<p id="sourceCredit" hidden><a target="_blank" rel="noopener noreferrer"></a></p>
 </article>
 <p id="status" class="sr" role="status" aria-live="polite" aria-atomic="true"></p>
 </div></section>
-<section id="directory" class="directory"><div class="directoryHead"><div><p class="kicker"><span></span>Camera directory</p><h2>Explore the cameras</h2></div><p>8 cameras <b>·</b> 2 national parks</p></div>
-<div class="cameraGrid" id="cameraGrid">{{CAMERAS}}</div></section>
-</main>
-<footer><a class="footerBrand" href="/">Incarta</a><span>Webcams provided by the National Park Service and its partners.</span></footer></body></html>
+<section id="directory" class="directory"><div class="directoryHead"><h2>Explore the cameras</h2><p id="catalogSize"></p></div>
+<div class="directoryFilters"><input id="directoryQuery" type="search" placeholder="Find a place or camera" aria-label="Find a place or camera"><select id="directorySource" aria-label="Filter by source"><option value="">All sources</option></select></div>
+<p id="directoryCount" role="status"></p><ul id="directoryRows"></ul><div class="pager"><button type="button" id="prev" disabled>Previous</button><button type="button" id="next" disabled>Next</button></div>
+<details class="featuredDirectory"><summary>Featured park cameras</summary><div class="cameraGrid" id="cameraGrid">{{CAMERAS}}</div></details></section>
+</main><footer><a class="footerBrand" href="/">Incarta</a><span>Frames credited to their public camera operators.</span></footer></body></html>

@@ -1,8 +1,12 @@
 # Incarta
 
-Incarta searches recent frames from eight public webcams in Mount Rainier and Yellowstone. Describe what you want to see to get the clearest matching frame, its age, the visual reason it won, and a link to the live camera. Incarta reports when there is no clear match. The standalone app compares frames through the Meta Model API.
+Describe what you want to see. Incarta searches a catalog of 12,868 public camera views from 12 operators, chooses relevant locations, and sends up to eight recent frames to Meta’s Muse Ember for visual comparison. A match includes the original frame, its capture or publication time, visible evidence, operator credit, and the live camera link. A no-match result reports how many recent frames were checked.
 
-[Open Incarta](https://incarta.pete887281.chatgpt.site/) · [Public app source](incarta/)
+[Open Incarta](https://incarta.pete887281.chatgpt.site/) · [Explore the five Yosemite views](https://incarta.pete887281.chatgpt.site/?place=Yosemite+National+Park#directory) · [Public app source](incarta/)
+
+Try **Show me Half Dome in Yosemite** or **Show me steam at Old Faithful in Yellowstone**. Searches run live. Cloud, darkness, and camera outages affect what is visible. Recent means the source provided a capture or publication time within 15 minutes of retrieval.
+
+The catalog includes national park landscapes, rivers and beaches, and roads in North America, Europe and Asia. Several views can come from one station. Incarta uses place names, scene descriptions, and camera directions to shortlist up to 20 candidates. It checks candidate frames on demand and records the number actually compared in each result. [Camera sources and attribution](incarta/SOURCES.md)
 
 ## Earlier MakeRoom prototype
 
