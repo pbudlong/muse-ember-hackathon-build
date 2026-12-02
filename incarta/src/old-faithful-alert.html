@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Old Faithful plume alert · Incarta</title><meta name="description" content="Try a personal Incarta alert using a recorded Old Faithful eruption."><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/app.css"><script type="module" src="/old-faithful-alert.js"></script></head>
+<body><header class="top"><div class="topInner"><a class="brand" href="/"><span class="brandMark" aria-hidden="true"></span>Incarta</a><a class="directoryLink" href="/">Back to search</a></div></header>
+<main class="plumePage"><section class="plumeLayout" aria-labelledby="alertTitle">
+<div class="plumeIntro"><p class="kicker"><span></span>Yellowstone · Alert demo</p>
+<h1 id="alertTitle">Catch Old Faithful</h1>
+<blockquote>“My daughter wants to see Old Faithful erupt. Tell me when the plume starts growing so I can call her over.”</blockquote>
+<p>Try an in-app notification using saved camera frames and Ember observations from December 2, 2026. The replay takes eight seconds.</p>
+<div class="plumeActions"><button id="subscribe" type="button">Notify me</button><button id="cancelAlert" type="button" hidden>Cancel alert</button></div>
+<p id="watchStatus" class="plumeStatus" role="status">Ready to replay</p>
+</div>
+<div class="plumeCard"><figure><img id="plumeFrame" src="/assets/of-alert-drift.webp" alt="Steam drifting above Old Faithful in a recorded Yellowstone webcam frame">
+<figcaption><span>Old Faithful · Recorded webcam</span><time id="frameTime" datetime="2026-12-02T11:45:59-07:00">11:45:59 a.m. MST</time></figcaption></figure>
+<div id="noticeRegion" aria-live="polite" aria-atomic="true"><div id="plumeNotice" hidden>
+<p class="kicker">Incarta · Demo notification</p><h2>Old Faithful’s plume is growing</h2>
+<p>A dense column is rising above the vent in the recorded view.</p></div></div>
+<p class="plumeCredit">Webcam by the National Park Service and Yellowstone Forever. <a href="https://www.nps.gov/media/webcam/view.htm?id=CE843A37-74A2-4408-9176-26A8DCC97294" target="_blank" rel="noopener noreferrer">Open the live camera ↗</a></p>
+</div></section>
+<details class="plumeDetails"><summary>What triggered the alert?</summary><p>The replay follows three saved Ember decisions. The first two reported drifting steam. The third reported sustained plume growth in footage through 11:47:12 a.m. MST. An independent observer logged an eruption at 11:47. A shorter steam-only test also produced a false alert, so this notification describes visible plume growth.</p>
+<p><a href="https://geysertimes.org/eruption.php?id=1573725" target="_blank" rel="noopener noreferrer">Observer’s eruption record</a> · <a href="https://www.nps.gov/yell/planyourvisit/exploreoldfaithful.htm" target="_blank" rel="noopener noreferrer">How Yellowstone predicts eruptions</a></p></details></main></body></html>

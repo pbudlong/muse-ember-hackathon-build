@@ -23,6 +23,9 @@ function feedback(state, kind, title, message) {
 async function findView() {
   const question=field.value.trim();
   if (!question || pending) {if(!question){field.value='';field.reportValidity();}return;}
+  if(/\bold faithful\b/i.test(question) && /\b(?:plume|steam|eruption|erupt(?:s|ing)?)\b/i.test(question) && /\b(?:notify|alert|ping|let me know|tell me when)\b/i.test(question)){
+    location.assign('/demo/old-faithful-alert');return;
+  }
   pending=true;el('submit').disabled=true;field.readOnly=true;
   el('submitText').textContent='Searching…';
   for(const chip of document.querySelectorAll('[data-example]')) chip.disabled=true;

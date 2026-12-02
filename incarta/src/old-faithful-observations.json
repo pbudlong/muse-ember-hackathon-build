@@ -1,0 +1,35 @@
+[
+  {
+    "image": "/assets/of-alert-drift.webp",
+    "timestamp": "2026-12-02T11:45:59-07:00",
+    "clock": "11:45:59 a.m. MST",
+    "description": "A low steam plume drifts across the tree line.",
+    "status": "Watching. Steam is drifting across the basin.",
+    "verdict": "no_eruption_signal",
+    "plumeChange": "mostly_steady_or_drifting",
+    "responseId": "resp_6b1079727ca03bf2f66a4b08",
+    "sourceSha256": "1983a456bbb92e50bceaf1abb4a010061214a2ad8871b67f6407df7e996c66c2"
+  },
+  {
+    "image": "/assets/of-alert-watch.webp",
+    "timestamp": "2026-12-02T11:46:58-07:00",
+    "clock": "11:46:58 a.m. MST",
+    "description": "Steam extends above the Old Faithful vent.",
+    "status": "Still watching for sustained growth.",
+    "verdict": "no_eruption_signal",
+    "plumeChange": "mostly_steady_or_drifting",
+    "responseId": "resp_6b107a1e699ee7a0fc034074",
+    "sourceSha256": "2be541e12ead2f8395fec0eafbf4bcc11805ea733773ea0a28a6f11898e23165"
+  },
+  {
+    "image": "/assets/of-alert-rise.webp",
+    "timestamp": "2026-12-02T11:47:12-07:00",
+    "clock": "11:47:12 a.m. MST",
+    "description": "A denser plume rises above the vent, trees and hillside.",
+    "status": "",
+    "verdict": "eruption_like_transition",
+    "plumeChange": "sustained_expansion",
+    "responseId": "resp_6b107a51efc9172d47b9460e",
+    "sourceSha256": "e518adde4c778bcba67eaaf1369b0cbe23aa60a36822cca37b27a12893462461"
+  }
+]

@@ -1,6 +1,7 @@
 import home from './home.html';
+import alertPage from './old-faithful-alert.html';
 import css from './styles.css';
-import { client, files, mark } from 'incarta:assets';
+import { client, alertClient, files, mark } from 'incarta:assets';
 import {cameras} from './network.js';
 import {getCatalog,normalize} from './catalog.js';
 import {viewInfo} from './providers.js';
@@ -39,6 +40,8 @@ export default {async fetch(request,env) {
     }catch{image='<p>A recent timestamped frame is unavailable from this camera.</p>';}
     return content('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="90"><title>'+safe(c.name)+' · Incarta</title><link rel="stylesheet" href="/app.css"></head><body><main class="watch"><a href="/">Incarta</a><h1>'+safe(c.name)+'</h1><p>'+safe(c.location)+'</p>'+image+'<p><a href="'+safe(c.liveUrl)+'">Operator’s camera</a> · <a href="'+safe(info.creditUrl)+'">'+safe(info.credit)+'</a></p></main></body></html>','text/html; charset=utf-8',0,head);
   }
+  if(path==='/demo/old-faithful-alert')return content(alertPage,'text/html; charset=utf-8',0,head);
+  if(path==='/old-faithful-alert.js')return content(alertClient,'text/javascript; charset=utf-8',0,head);
   if(path==='/')return content(page,'text/html; charset=utf-8',0,head);
   if(path==='/app.css')return content(css,'text/css; charset=utf-8',0,head);
   if(path==='/app.js')return content(client,'text/javascript; charset=utf-8',0,head);

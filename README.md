@@ -8,6 +8,8 @@ Try **Show me Half Dome in Yosemite** or **Show me steam at Old Faithful in Yell
 
 The catalog includes national park landscapes, rivers and beaches, and roads in North America, Europe and Asia. Several views can come from one station. Incarta uses place names, scene descriptions, and camera directions to shortlist up to 20 candidates. It checks candidate frames on demand and records the number actually compared in each result. [Camera sources and attribution](incarta/SOURCES.md)
 
+[Try the Old Faithful plume alert](https://incarta.pete887281.chatgpt.site/demo/old-faithful-alert). Opt in to an eight-second replay of the December 2, 2026 webcam observation. It delivers one in-app notification when a saved Ember assessment identifies sustained plume growth.
+
 ## Earlier MakeRoom prototype
 
 MakeRoom helps people free space on their Mac and in iCloud while preserving files that matter. Muse is the interface. It shows what the storage assessment accounted for, reports coverage gaps, and brings exact quotes and timestamped stills into the conversation for videos worth keeping.
