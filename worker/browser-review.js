@@ -64,6 +64,7 @@ function validFileHeader(bytes, type) {
 
 async function start(env, payload, Problem, guest) {
   const { approved, size, content_type: type, source_id: source } = payload;
+  const preparation = payload.preparation ?? 'whole';
   const name = typeof payload.name === 'string' ? payload.name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().slice(0, 220) : '';
   if (approved !== true) throw new Problem(422, 'Approve sending this file for analysis before starting.');
   if (!name || !Number.isSafeInteger(size) || size < 24 || size > MAX_BYTES || !Object.hasOwn(types, type)) {
@@ -72,11 +73,11 @@ async function start(env, payload, Problem, guest) {
   const id = crypto.randomUUID();
   const sourceId = typeof source === 'string' && /^[\w.-]{1,128}$/.test(source) ? source : null;
   const workspace = payload.workspace_id ?? null;
-  if (guest && workspace === null) throw new Problem(422, 'Start a private storage review before attaching files.');
-  const file = workspace !== null ? await workspaceUploadSource(env, workspace, sourceId, name, size, type, Problem, guest) : null;
+  if ((guest || preparation !== 'whole') && workspace === null) throw new Problem(422, 'Start a private storage review before attaching files.');
+  const file = workspace !== null ? await workspaceUploadSource(env, workspace, sourceId, name, size, type, Problem, guest, payload) : null;
   const existing = workspace === null ? null : await env.DB.prepare(
-    'SELECT id, source_id, name, size, status FROM browser_reviews WHERE workspace_id=? AND source_id=?',
-  ).bind(workspace, sourceId).first();
+    'SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=? AND preparation=?',
+  ).bind(workspace, sourceId, preparation).first();
   if (existing) return { ...reviewResult(existing, guest), part_bytes: PART_BYTES };
   if (guest && !await reserveSpend(env, guestSpendKey(id), { publicDemo: true })) {
     throw new Problem(429, 'The app has reached its live review limit. The storage list is still available.');
@@ -85,11 +86,13 @@ async function start(env, payload, Problem, guest) {
   try {
     upload = await env.REVIEW_INPUTS.createMultipartUpload(storageKey(id), { httpMetadata: { contentType: type } });
     const row = await env.DB.prepare(
-      `INSERT OR IGNORE INTO browser_reviews (id, created, name, source_id, size, content_type, upload_id, status, workspace_id, expected_sha256)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?) RETURNING *`,
-    ).bind(id, Date.now(), name, sourceId, size, type, upload.uploadId, workspace, file?.sha256 ?? null).first();
+      `INSERT OR IGNORE INTO browser_reviews (id, created, name, source_id, size, content_type, upload_id, status, workspace_id, expected_sha256, preparation)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'uploading', ?, ?, ?) RETURNING *`,
+    ).bind(id, Date.now(), name, sourceId, size, type, upload.uploadId, workspace,
+      preparation === 'whole' ? file?.sha256 ?? null : null, preparation).first();
     if (row) return { ...reviewResult(row, guest), part_bytes: PART_BYTES };
-    const current = await env.DB.prepare('SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=?').bind(workspace, sourceId).first();
+    const current = await env.DB.prepare('SELECT * FROM browser_reviews WHERE workspace_id=? AND source_id=? AND preparation=?')
+      .bind(workspace, sourceId, preparation).first();
     if (!current) throw new Problem(409, 'This review could not be started.');
     await upload.abort().catch(() => {});
     if (guest) await releaseGuestSpend(env, id);
@@ -275,10 +278,12 @@ function evidence(data, row, sha, metaBytes, started, cost, Problem) {
     quote: row.content_type === 'video/mp4' ? quote : null,
     timeline: row.content_type === 'video/mp4' && quote && nonnegative(start) && nonnegative(end) && end > start
       ? { start_ms: start, end_ms: end } : null,
-    page: pdf && nonnegative(reply.page) && reply.page >= 1 && reply.page <= 100 ? reply.page : null,
+    page: row.preparation === 'pdf_page' ? 1 : pdf && nonnegative(reply.page) && reply.page >= 1 && reply.page <= 100 ? reply.page : null,
     details: Array.isArray(reply.details) ? reply.details.slice(0, 6).map(value => clean(value, 480)).filter(Boolean) : [],
-    scope_label: pdf ? 'Whole file sent' : 'Whole file',
-    coverage_note: pdf ? 'PDF analysis covers text on up to 100 pages and images on up to 50 pages.' : null,
+    scope_label: row.preparation === 'pdf_page' ? 'Partial preview' : row.preparation === 'mov' ? 'Full timeline'
+      : pdf ? 'Whole file sent' : 'Whole file',
+    coverage_note: row.preparation === 'pdf_page' ? 'Only the first page was reviewed.'
+      : pdf ? 'PDF analysis covers text on up to 100 pages and images on up to 50 pages.' : null,
     input_sha256: sha, files_api_bytes: metaBytes, model: 'muse-ember-1.0',
     response_id: data.id ?? null, elapsed_ms: Date.now() - started, estimated_cost_microdollars: cost,
   };
@@ -303,7 +308,10 @@ async function analyze(env, row, bill, Problem, guest) {
     const spendKey = guest ? guestSpendKey(row.id) : 'browser:' + row.id;
     if (!guest && !await reserveSpend(env, spendKey)) throw new Problem(429, 'The planned review budget has been reached.');
     submittedForAnalysis = true;
-    const data = await analyzeFile(token, metaFileId, Problem);
+    const prompt = row.preparation === 'pdf_page'
+      ? VIDEO_PROMPT + ' This is a rendered image of page one. Include a readable passage only if it is visible on that page.'
+      : VIDEO_PROMPT;
+    const data = await analyzeFile(token, metaFileId, Problem, prompt);
     const cost = bill(data.usage);
     await recordSpend(env, spendKey, { estimated_cost_microdollars: cost });
     receipt = evidence(data, row, upload.sha, upload.bytes, started, cost, Problem);

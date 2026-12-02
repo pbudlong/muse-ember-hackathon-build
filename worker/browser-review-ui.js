@@ -7,7 +7,8 @@ export const escape = (value = '') => String(value ?? '').replace(/[&<>"']/g, ch
 export function page(title, body) {
   return `<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(title)} · MakeRoom</title>
+<title>${escape(title)}</title>
+<meta property="og:title" content="${escape(title)}">
 <style>
 :root{color-scheme:light;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202821;background:#f0f3ed}
 *{box-sizing:border-box}body{margin:0}header{border-bottom:1px solid #d8e0d5;background:#f9faf6}
@@ -143,7 +144,7 @@ function runUpload(config, sendFile) {
 }
 
 export function browserReviewPage(config) {
-  return page('Review large files', `<h1>Review large files</h1>
+  return page('Review large files · MakeRoom', `<h1>Review large files</h1>
 <p>Choose the files to review. MakeRoom starts with the largest and keeps the evidence with each file.</p>
 <section><form>
 <label for="files">Files to review</label>
@@ -169,7 +170,7 @@ export function browserReviewResult(row) {
   const anchor = card.timeline ? time(card.timeline.start_ms) + '–' + time(card.timeline.end_ms)
     : card.page ? 'Page ' + card.page : '';
   const progress = ['uploading', 'uploaded', 'processing'].includes(row.status);
-  return page(row.name, `<h1>${escape(row.name)}</h1>
+  return page(row.name + ' · MakeRoom', `<h1>${escape(row.name)}</h1>
 <p class="subtle">${row.bytes.toLocaleString('en-US')} bytes · ${escape(ready ? card.scope_label : row.status)}</p>
 <section aria-labelledby="evidence"><h2 id="evidence">Evidence</h2>${ready ? `
 <p>${escape(card.summary)}</p>

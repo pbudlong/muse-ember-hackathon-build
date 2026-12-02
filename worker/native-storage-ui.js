@@ -1,5 +1,8 @@
 import { escape, page } from './browser-review-ui.js';
 import { uploadBrowserFile } from './browser-upload.js';
+import { planPreviews, supportsPreview } from './native-preview-queue.js';
+
+const STORAGE_TITLE = "Your Storage Optimizer - MakeRoom without losing what's important";
 
 const size = bytes => {
   if (bytes === null) return 'Pending';
@@ -9,24 +12,30 @@ const size = bytes => {
 const safeJSON = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 const amount = value => value === null ? 'Pending' : size(value);
 const date = value => value ? escape(value.slice(0, 10)) : '';
-const limit = 1024 ** 3;
 
 function submitInventory() {
   const form = document.querySelector('form');
   const status = document.querySelector('#intake-status');
+  const usePrevious = form.querySelector('input[name="use_previous"]');
+  const button = form.querySelector('button');
+  usePrevious?.addEventListener('change', () => {
+    button.textContent = usePrevious.checked ? 'Review previous scan' : 'Show storage review';
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const button = form.querySelector('button');
     button.disabled = true;
     status.textContent = 'Preparing your private workspace…';
     try {
       const inventory = JSON.parse(form.querySelector('textarea').value);
+      const scanId = form.querySelector('input[name="scan_id"]')?.value;
+      if (scanId) inventory.scan_id = scanId;
+      if (usePrevious) inventory.use_previous = usePrevious.checked;
       const response = await fetch('/storage-workspace/intake', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(inventory),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      location.assign(result.path);
+      location.assign(result.path + '#file-preview-queue');
     } catch (error) {
       status.textContent = error instanceof SyntaxError ? 'The inventory must be valid JSON.' : error.message;
       button.disabled = false;
@@ -34,13 +43,20 @@ function submitInventory() {
   });
 }
 
-function runPreviews(config, upload) {
+function runPreviews(config, upload, { checkSource, firstPdfPage, prepareMovie }, nextPreviews) {
   const consent = document.querySelector('#preview-approval');
   const inputs = [...document.querySelectorAll('input[data-source]')];
+  const skips = [...document.querySelectorAll('button[data-skip]')];
+  const batch = document.querySelector('#preview-files');
+  const queue = document.querySelector('#next-previews');
+  const queueStatus = document.querySelector('#preview-queue-status');
   const files = new Map(config.files.map(file => [file.id, file]));
   const rows = new Map();
   const active = new Set();
   const done = new Set();
+  const skipped = new Set(config.files.filter(file => file.preview_blocked).map(file => file.id));
+  const skipKey = 'makeroom-preview-skips-' + config.id;
+  let inBatch = false;
   const clock = ms => {
     const tenths = Math.round(ms / 100);
     const seconds = Math.floor(tenths / 10);
@@ -58,7 +74,25 @@ function runPreviews(config, upload) {
     rows.set(id, views);
   }
   function sync() {
-    for (const input of inputs) input.disabled = !consent.checked || active.has(input.dataset.source) || done.has(input.dataset.source);
+    const next = nextPreviews(config.queues, done, skipped);
+    for (const input of inputs) input.disabled = !consent.checked || inBatch || active.has(input.dataset.source) || done.has(input.dataset.source);
+    for (const button of skips) button.hidden = !next.includes(button.dataset.skip) || active.has(button.dataset.skip);
+    batch.disabled = !consent.checked || inBatch || active.size > 0 || next.length === 0;
+    queue.replaceChildren(...next.map(id => {
+      const input = inputs.find(item => item.dataset.source === id);
+      const link = element('a', files.get(id).name);
+      link.href = '#' + input.closest('li').id;
+      link.addEventListener('click', () => {
+        const details = input.closest('details');
+        if (details) details.open = true;
+      });
+      const item = element('li');
+      item.append(link);
+      return item;
+    }));
+    queueStatus.textContent = next.length
+      ? consent.checked ? 'Attach the approved files to start their previews.' : 'Previews are waiting for approval to send the listed files for analysis.'
+      : 'The automatic preview queue is complete.';
   }
   function state(id, message) {
     for (const row of rows.get(id) || []) row.textContent = message;
@@ -66,6 +100,8 @@ function runPreviews(config, upload) {
   function showEvidence(id, evidence) {
     for (const row of rows.get(id) || []) {
       row.replaceChildren(element('p', evidence.summary));
+      if (evidence.scope_label) row.append(element('p', evidence.scope_label));
+      if (files.get(id).ambiguous) row.append(element('p', 'Evidence from the attached copy. Its folder location and other copies remain unverified.'));
       if (evidence.quote) row.append(element('blockquote', '“' + evidence.quote + '”'));
       if (evidence.timeline) {
         row.append(element('p', 'Approximate speech time ' + clock(evidence.timeline.start_ms) + '–' + clock(evidence.timeline.end_ms)));
@@ -128,110 +164,218 @@ function runPreviews(config, upload) {
     }
   }
   consent.addEventListener('change', sync);
+  try {
+    for (const id of JSON.parse(sessionStorage.getItem(skipKey) || '[]')) {
+      if (!files.has(id)) continue;
+      skipped.add(id);
+      state(id, 'Preview unavailable · Muse could not attach this file.');
+    }
+  } catch {}
   for (const existing of config.reviews) {
     if (existing.evidence) {
       done.add(existing.source_id);
       showEvidence(existing.source_id, existing.evidence);
-    } else if (existing.status === 'review') {
-      state(existing.source_id, 'Preview unavailable for this review.');
+    } else if (existing.status === 'review' && !done.has(existing.source_id)) {
+      skipped.add(existing.source_id);
+      state(existing.source_id, existing.message || 'Preview unavailable for this review.');
     }
   }
+  for (const button of skips) button.addEventListener('click', () => {
+    const id = button.dataset.skip;
+    skipped.add(id);
+    state(id, 'Preview unavailable · Muse could not attach this file.');
+    try { sessionStorage.setItem(skipKey, JSON.stringify([...skipped])); } catch {}
+    sync();
+  });
   sync();
-  for (const input of inputs) input.addEventListener('change', async () => {
-    const id = input.dataset.source;
-    const file = input.files[0];
+  async function review(id, file, firstPage) {
     const expected = files.get(id);
     if (!file || !consent.checked || active.has(id) || done.has(id)) return;
     if (file.name !== expected.name || file.size !== expected.size_bytes) {
       state(id, 'Choose the exact file shown in this row.');
-      input.value = '';
       return;
     }
+    const pdf = expected.content_type === 'application/pdf';
+    const quickTime = expected.content_type === 'video/quicktime';
     active.add(id);
     sync();
+    let prepared;
     try {
-      const result = await upload(file, { type: expected.content_type, sourceId: id, workspaceId: config.id, report: message => state(id, message) });
-      if (result.file_id !== id || result.bytes !== expected.size_bytes || result.status !== 'ready' || !result.evidence) {
+      const report = message => state(id, message);
+      const uploadInput = (attachment, type, preparation, sourceSha) =>
+        upload(attachment, { type, sourceId: id, workspaceId: config.id, report, original: file, preparation, sourceSha });
+      let result, analyzedFile = file, analyzedType = expected.content_type;
+      if (quickTime) {
+        const sourceSha = await checkSource(file, expected.sha256);
+        report('Preparing the QuickTime video with its audio…');
+        prepared = await prepareMovie(file, report);
+        analyzedFile = prepared.attachment;
+        analyzedType = 'video/mp4';
+        result = await uploadInput(analyzedFile, analyzedType, 'mov', sourceSha);
+      } else if (!pdf || (!firstPage && file.size <= 1024 ** 3)) {
+        result = await uploadInput(file, analyzedType, 'whole').catch(error => {
+          if (!pdf || !error.message.includes('size')) throw error;
+          return null;
+        });
+      }
+      if (pdf && (!result || ['review', 'retry_upload'].includes(result.status))) {
+        if (expected.sha256) report('Checking the selected PDF against the source…');
+        const sourceSha = await checkSource(file, expected.sha256);
+        report('Rendering the first page of the PDF…');
+        analyzedFile = await firstPdfPage(file);
+        analyzedType = 'image/jpeg';
+        result = await uploadInput(analyzedFile, analyzedType, 'pdf_page', sourceSha);
+      }
+      if (result.file_id !== id || result.bytes !== analyzedFile.size || result.status !== 'ready' || !result.evidence) {
+        if (result.status === 'review') skipped.add(id);
         state(id, result.evidence?.message || 'Preview unavailable for this review.');
       } else {
         done.add(id);
         showEvidence(id, result.evidence);
-        const image = await sourceImage(file, expected.content_type, result.evidence.timeline).catch(() => null);
+        const image = await sourceImage(analyzedFile, analyzedType, result.evidence.timeline).catch(() => null);
         showImage(id, image, expected.name);
       }
     } catch (error) {
       state(id, error.message);
     } finally {
+      await prepared?.release();
       active.delete(id);
-      input.value = '';
       sync();
+    }
+  }
+  for (const input of inputs) input.addEventListener('change', async () => {
+    await review(input.dataset.source, input.files[0], input.parentElement.querySelector('input[data-first-page]')?.checked);
+    input.value = '';
+  });
+  batch.addEventListener('change', async () => {
+    if (!consent.checked || !batch.files.length || inBatch) return;
+    const next = nextPreviews(config.queues, done, skipped);
+    const attachments = new Map();
+    const rejected = [];
+    for (const file of batch.files) {
+      const matches = config.files.filter(item => item.name === file.name && item.size_bytes === file.size);
+      const match = matches[0];
+      if (matches.length !== 1 || !next.includes(match.id)) rejected.push(file.name);
+      else attachments.set(match.id, file);
+    }
+    inBatch = true;
+    sync();
+    try {
+      for (const id of next) if (attachments.has(id)) await review(id, attachments.get(id), false);
+    } finally {
+      inBatch = false;
+      batch.value = '';
+      sync();
+      if (rejected.length) queueStatus.textContent = 'Use the exact file row to attach ' + rejected.join(', ') + '.';
     }
   });
 }
 
-function intakePage(example) {
+function intakePage(example, scan) {
+  const now = scan ? new Date(scan.started).toISOString() : '<current ISO timestamp>';
+  const format = scan ? { files: [], storage: Object.fromEntries(
+    Object.entries(example.storage).map(([key, value]) => [key, {
+      apple: null, method: 'native', observed_at: '<time observed after ' + now + '>',
+      coverage: value.coverage.map(entry => ({ ...entry, occupied_bytes: null, observed_at: null })),
+    }]),
+  ) } : example;
   return `<h1>Free up storage</h1>
-<p>Review your Mac and iCloud storage. This workspace only reads information you share with MakeRoom.</p>
-<section><h2>Storage overview</h2><p>Your Mac and iCloud · Waiting for current readings</p>
+<p>Private read-only review of Your Mac and iCloud. Start with files Muse can already access.</p>
+<p>${scan?.diagnostic ? 'Synthetic file test. Use only the approved MakeRoom fixtures.' : 'Start a fresh inventory or use a previous scan.'}</p>
+<section><h2>Storage overview</h2><p>Apple’s totals are optional. Your review can start with both totals pending.</p>
 <details open><summary>Send a read-only inventory with Muse</summary>
+${scan ? '<p>If the owner asks to skip scanning or use a previous scan, select <strong>Use previous scan</strong> before submitting their previous inventory. Keep the original dates. Leave unknown dates blank. If you cannot find the previous inventory, tell the owner and wait for direction.</p>' : ''}
 <ol>
-<li>Use Muse’s built-in read-only Mac and iCloud access to check current Apple Storage readings. Include the observation time. Leave a reading blank if you cannot verify it.</li>
-<li>Find the largest files from accessible locations. Include the filename, date, size, location, and any verified space occupied on each destination. Reuse a file ID across destinations only when it is the same file. Report gaps for Mac folders, iCloud Drive, Photos, Messages, and Backups.</li>
-<li>Enter the inventory as JSON here and choose <strong>Show storage review</strong>. The workspace ranks the files automatically. Keep restricted or unavailable sources marked as gaps.</li>
-<li>After the owner approves sending files for previews, attach the accessible ranked files to their exact rows using the browser. Leave a preview unavailable when the source cannot be retrieved. Show the resulting evidence beside the corresponding file.</li>
+<li>For a fresh scan, use Muse’s native file access to list the largest files in currently accessible Mac and iCloud locations. Inspect both destinations and use metadata observed for this request. ${scan?.diagnostic ? 'Only include the approved synthetic fixtures.' : 'Exclude MakeRoom test files.'} Reuse a file ID across destinations only for the same file.</li>
+<li>Record when you observed each destination and set its method to <code>native</code> or <code>unavailable</code>. Include file dates, sizes, locations and occupied bytes when measured. For a storage total, report fresh, non-overlapping <code>coverage</code> measurements with <code>occupied_bytes</code> and <code>observed_at</code> for each measured source. Mark restricted areas as gaps.</li>
+<li>Send the inventory in this browser using <strong>Show storage review</strong>. The workspace ranks the files automatically. Mark coverage gaps for Mac folders, iCloud Drive, Photos, Messages, and Backups.</li>
+<li>Include current Apple totals if already available. Otherwise send <code>"apple": null</code> for each missing reading and continue. Leave System Settings closed and use the browser for this workflow.</li>
+<li>Continue into the file preview queue in this same request. If you already know that a file cannot be attached, set <code>preview_access.status</code> to <code>unavailable</code> and include a <code>reason</code>. The queue will move to the next eligible file.</li>
 </ol>
-<a href="/storage-workspace/intake">View inventory format</a>
 </details>
 <form><label for="inventory">Storage inventory from Muse</label>
-<textarea id="inventory" rows="8" required spellcheck="false" placeholder="${escape(JSON.stringify(example, null, 2))}"></textarea>
-<button>Show storage review</button><p id="intake-status" role="status"></p></form></section>
+${scan ? '<input type="hidden" name="scan_id" value="' + escape(scan.id) + '">' : ''}
+${scan ? '<label><input type="checkbox" name="use_previous"> Use previous scan</label>' : ''}
+<textarea id="inventory" rows="8" required spellcheck="false" placeholder="Paste the inventory JSON for this scan"></textarea>
+<button>Show storage review</button><p id="intake-status" role="status"></p></form>
+<details><summary>Inventory example for this scan</summary><pre>${escape(JSON.stringify({ ...format, ...(scan ? { files: example.files } : {}) }, null, 2))}</pre></details></section>
 <script>(${submitInventory.toString()})()</script>`;
 }
 
 function storageSummary(label, storage) {
+  const previous = storage.observation?.method === 'previous';
+  const previousApple = storage.apple_status === 'previous';
   const observed = storage.apple ? '' : storage.apple_status === 'stale'
     ? 'Apple’s last reading is out of date.' : 'Current Apple reading pending.';
   const comparable = storage.apple?.used_bytes > 0 && storage.accounted_bytes !== null;
   const delta = comparable ? 100 * (storage.accounted_bytes - storage.apple.used_bytes) / storage.apple.used_bytes : null;
   const variance = delta === null ? '' : `${delta >= 0 ? '+' : ''}${delta.toFixed(1)}% from Apple’s reading`;
   return `<section><h2>${label}</h2>
-<dl><dt>Apple</dt><dd>${amount(storage.apple?.used_bytes ?? null)}</dd>
-<dt>MakeRoom</dt><dd>${amount(storage.accounted_bytes)}</dd>
-<dt>Current Max</dt><dd>${amount(storage.apple?.capacity_bytes ?? null)}</dd></dl>
-<p class="subtle">${observed || 'Apple reading · ' + escape(storage.apple.observed_at)}${variance ? ' · ' + variance : ''}</p>
+<dl><dt>${previousApple ? 'Apple (previous)' : 'Apple'}</dt><dd>${amount(storage.apple?.used_bytes ?? null)}</dd>
+<dt>${previous ? 'MakeRoom (previous)' : 'MakeRoom'}</dt><dd>${amount(storage.accounted_bytes)}</dd>
+<dt>${previousApple ? 'Max (previous)' : 'Current Max'}</dt><dd>${amount(storage.apple?.capacity_bytes ?? null)}</dd></dl>
+<p class="subtle">${observed || (previousApple ? 'Previous Apple reading · ' : 'Apple reading · ') + escape(storage.apple.observed_at)}${variance ? ' · ' + variance : ''}</p>
+${storage.observation ? '<p class="subtle">' + (previous ? 'Previous inventory · ' : storage.observation.method === 'unavailable' ? 'Access unavailable · ' : 'Inventory reported · ') + escape(storage.observation.observed_at ?? 'Original date unavailable') + '</p>' : ''}
 <details><summary>Coverage</summary><ul>${storage.coverage.map(item => `<li>${escape(item.source)} · ${escape(item.status)}${item.note ? ' · ' + escape(item.note) : ''}</li>`).join('')}</ul></details></section>`;
 }
 
 function fileList(label, volume, ranked, files) {
-  return `<section><h2>${label} · Largest files</h2>${ranked.length ? '<ol>' + ranked.map(entry => {
+  return ranked.length ? '<ol>' + ranked.map(entry => {
     const file = files.get(entry.id);
     const location = file.locations.find(item => item.volume === volume);
-    const available = file.content_type && file.size_bytes >= 24 && file.size_bytes <= limit && !file.needs_digest;
+    const pdf = file.content_type === 'application/pdf';
+    const available = supportsPreview(file);
     const oldDate = file.modified_at || file.created_at;
     const when = file.modified_at ? 'Modified ' : 'Created ';
     const measure = location.occupied_bytes === null ? size(file.size_bytes) + ' file size · occupied space pending' : size(location.occupied_bytes) + ' occupied';
     const attach = available
       ? `<label for="${volume}-${escape(file.id)}">Attach ${escape(file.name)} for preview</label>
-<input disabled type="file" id="${volume}-${escape(file.id)}" data-source="${escape(file.id)}" accept="${file.content_type}">`
+<input disabled type="file" id="${volume}-${escape(file.id)}" data-source="${escape(file.id)}" accept="${file.content_type === 'video/quicktime' ? '.mov,video/quicktime' : file.content_type}">
+${file.preview_blocked ? '' : '<button hidden type="button" data-skip="' + escape(file.id) + '">Skip unavailable preview</button>'}
+${pdf && file.size_bytes > 50_000_000 ? '<label><input type="checkbox" data-first-page> Preview only the first page</label>' : ''}`
       : '';
-    const reason = file.needs_digest ? 'Preview pending · matching files require a verified source hash.'
-      : available ? 'Preview pending.' : 'Preview unavailable for this file type or size.';
-    return `<li><strong>${escape(file.name)}</strong><p class="subtle">${escape(measure)}${location.path ? ' · ' + escape(location.path) : ''}${oldDate ? ' · ' + when + date(oldDate) : ''}</p>
-<div data-preview="${escape(file.id)}" aria-live="polite">${reason}</div>${attach}</li>`;
-  }).join('') + '</ol>' : '<p>No verified file candidates for this location.</p>'}</section>`;
+    const reason = file.preview_blocked ? 'Preview unavailable · ' + file.preview_blocked
+      : !available ? 'Preview unavailable for this file type or size.'
+      : file.ambiguous ? 'Preview pending · choose the exact copy from the displayed location.' : 'Preview pending.';
+    return `<li id="file-${volume}-${escape(file.id)}"><strong>${escape(file.name)}</strong><p class="subtle">${escape(measure)}${location.path ? ' · ' + escape(location.path) : ''}${oldDate ? ' · ' + when + date(oldDate) : ''}</p>
+<div data-preview="${escape(file.id)}" aria-live="polite">${escape(reason)}</div>${attach}</li>`;
+  }).join('') + '</ol>' : '<p>No verified file candidates for this location.</p>';
 }
 
-export function storagePage({ id, inventory, reviews, example }) {
-  const style = `<style>textarea{display:block;width:100%;margin:.4rem 0;font:inherit;padding:.7rem}textarea::placeholder{color:#647069}
+function storageFiles(label, volume, ranked, candidates, files) {
+  const shown = new Set(ranked.map(entry => entry.id));
+  const more = candidates.filter(entry => !shown.has(entry.id));
+  return `<section><h2>${label} · Largest files</h2>${fileList(label, volume, ranked, files)}
+${more.length ? '<details><summary>More files for preview</summary>' + fileList(label, volume, more, files) + '</details>' : ''}
+</section>`;
+}
+
+export function storagePage({ id, inventory, reviews, example, scan }) {
+  const style = `<style>textarea{display:block;width:100%;margin:.4rem 0;font:inherit;padding:.7rem}textarea::placeholder{color:#647069}pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .storage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.storage-grid>section{margin-bottom:0}
 .storage-workspace li input{margin-bottom:.5rem}.storage-workspace figure{margin:.75rem 0}.storage-workspace img{display:block;max-width:100%;max-height:18rem}h4{margin:.6rem 0 .2rem}form label{margin-top:1rem}@media(max-width:650px){.storage-grid{grid-template-columns:1fr}}</style>`;
-  if (!inventory) return page('Your storage', style + intakePage(example));
+  if (!inventory) return page(STORAGE_TITLE, style + intakePage(example, scan));
   const files = new Map(inventory.files.map(file => [file.id, file]));
-  return page('Your storage', style + `<div class="storage-workspace"><h1>Free up storage</h1>
-<p>Private read-only review · <a href="/storage-workspace">Start a fresh review</a></p>
+  const candidates = inventory.preview_ranked ?? Object.fromEntries(Object.entries(inventory.ranked)
+    .map(([volume, entries]) => [volume, entries.filter(entry => supportsPreview(files.get(entry.id)))]));
+  const queues = Object.fromEntries(Object.entries(candidates).map(([volume, entries]) => [volume, entries.map(entry => entry.id)]));
+  const complete = new Set(reviews.filter(review => review.evidence).map(review => review.source_id));
+  const unavailable = new Set(inventory.files.filter(file => file.preview_blocked).map(file => file.id));
+  const next = planPreviews(queues, complete, unavailable);
+  return page(STORAGE_TITLE, style + `<div class="storage-workspace"><h1>Free up storage</h1>
+<p>Private read-only ${inventory.scan?.diagnostic ? 'synthetic test' : 'review'} · <a href="/storage-workspace">Start a fresh review</a></p>
+${inventory.scan?.reused ? '<p>Using a previous scan. The rankings and storage figures are from the earlier inventory.</p>' : ''}
+${inventory.scan?.excluded ? '<p class="subtle">' + inventory.scan.excluded + ' out-of-scope file entries excluded.</p>' : ''}
 <div class="storage-grid">${storageSummary('Your Mac', inventory.storage.mac)}${storageSummary('iCloud', inventory.storage.icloud)}</div>
-<section><h2>File previews</h2><p>Review the largest accessible files. Only attach copies the owner approves for analysis by the AI service.</p>
-<label><input type="checkbox" id="preview-approval"> I approve sending the files I attach for analysis</label></section>
-${fileList('Your Mac', 'mac', inventory.ranked.mac, files)}${fileList('iCloud', 'icloud', inventory.ranked.icloud, files)}
-</div><script>(${runPreviews.toString()})(${safeJSON({ id, files: inventory.files, reviews })}, ${uploadBrowserFile.toString()})</script>`);
+<section id="file-preview-queue"><h2>File preview queue</h2>
+<p>Continue into previews as part of this review. The queue starts with the largest eligible files, up to two successful previews per storage location. A file in both views is reviewed once.</p>
+<ol id="next-previews">${next.map(id => '<li>' + escape(files.get(id).name) + '</li>').join('')}</ol>
+<p id="preview-queue-status" role="status">${next.length ? 'Previews are waiting for approval to send the listed files for analysis.' : 'The automatic preview queue is complete.'}</p>
+<details open><summary>Continue with Muse</summary><p>Before returning the review, try the listed previews. Use any approval already given for these specific files. Otherwise, ask once to send the named files for AI analysis, then resume the review after approval. Activate the approval checkbox and attach accessible files. If Muse cannot attach a file, use its skip button and continue with the next candidate. Report the preview results and any access gaps in Muse.</p></details>
+<label><input type="checkbox" id="preview-approval"> I approve sending the files I attach for analysis</label>
+<label for="preview-files">Attach the approved files for preview</label><input id="preview-files" type="file" multiple disabled accept=".mov,.mp4,.pdf,.jpg,.jpeg,.png">
+</section>
+${storageFiles('Your Mac', 'mac', inventory.ranked.mac, candidates.mac, files)}${storageFiles('iCloud', 'icloud', inventory.ranked.icloud, candidates.icloud, files)}
+</div><script type="module">import * as media from '/storage-workspace/assets/preview.js';
+(${runPreviews.toString()})(${safeJSON({ id, files: inventory.files, reviews, queues })}, ${uploadBrowserFile.toString()}, media, ${planPreviews.toString()})</script>`);
 }

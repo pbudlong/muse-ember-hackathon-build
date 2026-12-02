@@ -3,7 +3,8 @@ const fixture = ranked.find(file => file.file_id === 'synthetic-birthday-8b6d162
 const reviewPath = '/api/demo/review';
 const GUEST_COOKIE = '__Host-makeroom-review';
 const WORKSPACE = '/storage-workspace';
-const PRIVATE_ACTION = /^(?:\/storage-workspace(?:\/(?:intake|[a-f0-9-]{36}))?\/?|\/browser-review\/jobs(?:\/[a-f0-9-]{36}(?:\/(?:complete|analyze|parts\/[1-9][0-9]?))?)?)$/;
+const REVIEW_ENTRY = '/start-review';
+const PRIVATE_ACTION = /^(?:\/storage-workspace(?:\/(?:intake|assets\/(?:preview|pdf-worker)\.js|[a-f0-9-]{36}))?\/?|\/browser-review\/jobs(?:\/[a-f0-9-]{36}(?:\/(?:complete|analyze|parts\/[1-9][0-9]?))?)?)$/;
 const info = {
   file_id: fixture.file_id, name: fixture.name, bytes: fixture.bytes, sha256: fixture.sha256,
   video_path: fixture.asset_path, review_path: reviewPath,
@@ -67,6 +68,9 @@ async function privateWorkspace(request, env, pathname, origin) {
   }
   try {
     const url = new URL('/service/guest-review' + pathname, privateOrigin);
+    if (entry && new URL(request.url).searchParams.get('diagnostic') === 'fixtures') {
+      url.searchParams.set('diagnostic', 'fixtures');
+    }
     if (url.protocol !== 'https:') return json({ error: 'Private reviews are temporarily unavailable.' }, 503);
     const upstream = await fetch(url, { method: request.method, headers, body, redirect: 'manual' });
     if (upstream.ok && (await completePart) === false) return json({ error: 'The upload part did not finish.' }, 422);
@@ -185,7 +189,9 @@ async function review(request, env) {
 
 export default {
   async fetch(request, env) {
-    const { pathname, origin } = new URL(request.url);
+    const url = new URL(request.url);
+    const { origin } = url;
+    const pathname = url.pathname === REVIEW_ENTRY ? WORKSPACE : url.pathname;
     if (PRIVATE_ACTION.test(pathname)) return privateWorkspace(request, env, pathname, origin);
     if (request.method === 'POST' && pathname === reviewPath) return review(request, env);
     if (request.method === 'POST' && pathname.startsWith('/api/storage/review/')) {
@@ -197,7 +203,8 @@ export default {
     }
     if (request.method !== 'GET') return json({ error: 'Method unavailable.' }, 405);
     const noStore = { 'Cache-Control': 'no-store' };
-    if (pathname === '/' || pathname === '/browser-review') return reply(storagePage, 'text/html; charset=utf-8', noStore);
+    if (pathname === '/') return reply(assets.homeMarkup, 'text/html; charset=utf-8', noStore);
+    if (pathname === '/browser-review') return reply(storagePage, 'text/html; charset=utf-8', noStore);
     if (pathname === '/sample-review') return reply(assets.markup, 'text/html; charset=utf-8', noStore);
     if (pathname === '/storage.js') return reply(assets.storageScript, 'text/javascript; charset=utf-8', noStore);
     if (pathname === '/demo.js' || pathname === '/live-demo.js') {

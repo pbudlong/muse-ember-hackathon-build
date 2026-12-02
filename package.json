@@ -8,5 +8,10 @@
   },
   "devDependencies": {
     "esbuild": "0.25.12"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "mediabunny": "^1.66.5",
+    "pdfjs-dist": "^5.7.284"
   }
 }

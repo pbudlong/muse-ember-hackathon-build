@@ -1,4 +1,4 @@
-export async function uploadBrowserFile(file, { type, sourceId, workspaceId, report }) {
+export async function uploadBrowserFile(file, { type, sourceId, workspaceId, report, original, preparation, sourceSha }) {
   async function request(path, options) {
     const response = await fetch(path, options);
     const reply = await response.json().catch(() => ({}));
@@ -7,7 +7,9 @@ export async function uploadBrowserFile(file, { type, sourceId, workspaceId, rep
   }
   const post = data => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
   const job = await request('/browser-review/jobs', post({
-    name: file.name, size: file.size, content_type: type, approved: true, source_id: sourceId, workspace_id: workspaceId,
+    name: original?.name ?? file.name, size: file.size, content_type: type, approved: true,
+    source_id: sourceId, workspace_id: workspaceId, preparation,
+    source_size: original?.size, source_sha256: sourceSha,
   }));
   const route = '/browser-review/jobs/' + job.id;
   if (job.status === 'uploading') {

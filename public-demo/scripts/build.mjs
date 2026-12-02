@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const [markup, stylesheet, browserScript, source, storageMarkup, storageScript, catalogText] = await Promise.all([
+const [homeMarkup, markup, stylesheet, browserScript, source, storageMarkup, storageScript, catalogText] = await Promise.all([
+  readFile('worker/home.html', 'utf8'),
   readFile('worker/index.html', 'utf8'), readFile('worker/demo.css', 'utf8'),
   readFile('worker/demo.js', 'utf8'), readFile('worker/index.js', 'utf8'),
   readFile('worker/storage.html', 'utf8'), readFile('worker/storage.js', 'utf8'),
@@ -22,6 +23,6 @@ for (const file of storage.files) {
     }
   }
 }
-const assets = { markup, stylesheet, browserScript, storageMarkup, storageScript, storage, media };
+const assets = { homeMarkup, markup, stylesheet, browserScript, storageMarkup, storageScript, storage, media };
 await mkdir('dist/server', { recursive: true });
 await writeFile('dist/server/index.js', 'const assets = ' + JSON.stringify(assets) + ';\n' + source);
