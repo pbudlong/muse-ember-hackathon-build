@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-02",
+  "case": "Yosemite and Yellowstone terminal demonstrations",
+  "yosemite": {
+    "question": "Where in Yosemite can I see fog covering the cliffs right now?",
+    "mode": "live public search",
+    "answer": {
+      "checked": 3,
+      "total": 12868,
+      "attempted": 5,
+      "prefetched": 0,
+      "checkedAt": "2026-12-03T01:25:25.851Z",
+      "reason": "No frame visibly shows cliffs or fog covering them; each still is a very dark night view with no discernible cliff detail.",
+      "comparison": {
+        "responseId": "resp_6b10c505b44a8b2cc6bd4877",
+        "model": "muse-ember-1.0",
+        "latencyMs": 1675
+      },
+      "status": "no_match",
+      "frame": null
+    }
+  },
+  "yellowstone": {
+    "mode": "replay of stored observations",
+    "events": [
+      {
+        "event": "observation",
+        "clock": "11:45:59 a.m. MST",
+        "timestamp": "2026-12-02T11:45:59-07:00",
+        "verdict": "no_eruption_signal",
+        "plumeChange": "mostly_steady_or_drifting",
+        "responseId": "resp_6b1079727ca03bf2f66a4b08",
+        "sourceSha256": "1983a456bbb92e50bceaf1abb4a010061214a2ad8871b67f6407df7e996c66c2"
+      },
+      {
+        "event": "observation",
+        "clock": "11:46:58 a.m. MST",
+        "timestamp": "2026-12-02T11:46:58-07:00",
+        "verdict": "no_eruption_signal",
+        "plumeChange": "mostly_steady_or_drifting",
+        "responseId": "resp_6b107a1e699ee7a0fc034074",
+        "sourceSha256": "2be541e12ead2f8395fec0eafbf4bcc11805ea733773ea0a28a6f11898e23165"
+      },
+      {
+        "event": "observation",
+        "clock": "11:47:12 a.m. MST",
+        "timestamp": "2026-12-02T11:47:12-07:00",
+        "verdict": "eruption_like_transition",
+        "plumeChange": "sustained_expansion",
+        "responseId": "resp_6b107a51efc9172d47b9460e",
+        "sourceSha256": "e518adde4c778bcba67eaaf1369b0cbe23aa60a36822cca37b27a12893462461"
+      },
+      {
+        "event": "alert",
+        "clock": "11:47:12 a.m. MST",
+        "timestamp": "2026-12-02T11:47:12-07:00",
+        "verdict": "eruption_like_transition",
+        "plumeChange": "sustained_expansion",
+        "responseId": "resp_6b107a51efc9172d47b9460e",
+        "sourceSha256": "e518adde4c778bcba67eaaf1369b0cbe23aa60a36822cca37b27a12893462461"
+      }
+    ]
+  },
+  "method": "The terminal subscribed to the public search response and the actual frame-display and alert events in a signed-out session."
+}

@@ -1,38 +1,73 @@
-# Incarta timed judge script
+# Incarta video script
 
-Runtime **2:58**. Narrated by Kokoro’s `af_heart` voice. The Yosemite answer is the December 2 daylight capture. The Yellowstone notification replays saved observations.
+Narration from the approved December 2 script. The italic paragraphs are picture cues.
 
-| Start | End | Slide or shot | Narration | On screen |
-| --- | --- | --- | --- | --- |
-| 00:00 | 00:12 | 1 · A real-time search engine for the physical world. | Incarta. A real-time search engine for the physical world. Ask what you want to see, and it finds a recent camera frame that shows it. | Hold on the opening slide. |
-| 00:12 | 00:30 | 2 · Ten minutes to air | You produce a local weather segment. It’s ten minutes to air. In Yosemite Valley, one camera shows sunlit granite. Another shows fog hiding the cliffs. Both are online. Which picture tells the weather story? | Show the two source frames captured in the same minute, then open Incarta. |
-| 00:30 | 00:47 | 3 · Yosemite search | The producer types, “Where in Yosemite can I see fog covering the cliffs right now?” They know which picture the segment needs. Incarta works out which cameras to check. | Enter the exact daylight search or show the captured search. Keep the question visible. |
-| 00:47 | 01:10 | 3 · Yosemite result | At three fifty-seven Pacific, three cameras supplied recent frames. Ember picked the Half Dome view. Look at the right-hand ridge, where the fog meets the granite. The producer can see exactly when the frame was published and open the original camera before using it. | Hold on the captured answer, point to the right-hand ridge, frame time, and source link. Label this capture December 2. |
-| 01:10 | 01:29 | 4 · A parent’s request | My daughter wants to see Old Faithful erupt. Tell me when the plume starts growing so I can show her after it starts. An eruption usually lasts just a minute and a half to five minutes. I don’t want us to miss it. | Transition directly into the Yellowstone alert demo. Show the parent’s request, then press Notify me. |
-| 01:29 | 01:53 | 4 · Yellowstone alert replay | I turn on the demo alert. Watch the trees behind the steam. At first the plume drifts sideways. Now a dense column rises. That saved observation triggers the alert at eleven forty-seven and twelve seconds, Mountain Time. An independent observer recorded an eruption that minute. | Play the signed-out UI recording. At notification delivery, put the guard from old-faithful-alert.js lines 34–35 beside the actual notification. Keep the replay label and recorded time visible. |
-| 01:53 | 02:02 | 5 · Choose fresh frames | For that Yosemite search, Incarta shortlisted cameras by place and scene. Three supplied recent frames. These are the two calls that selected them. | Show src/search.js lines 18–19 beside the Yosemite question and the actual count. |
-| 02:02 | 02:17 | 5 · Send the pictures to Ember | Here each camera becomes a labeled image. The worker sends the question and those images to Muse Ember. The response names a selected view, a runner-up, and the visible evidence for the choice. | Show the labeled JPEG and schema from worker/incarta-cameras.js, then the model call in worker/incarta-observation.js lines 58–62. |
-| 02:17 | 02:29 | 5 · Return the source frame | If nothing matches, the app says so. Otherwise it maps the selected label back to the original frame and its timestamp. Here’s the fog Ember picked out. | Show src/search.js lines 34–38. Cut back to the real 3:57 p.m. Yosemite result and the right-hand ridge. |
-| 02:29 | 02:48 | 6 · Measured result | We hid the camera labels and wrote the answer key before running Ember. Across sixteen decisions on eight park cameras, Ember agreed with the key fifteen times. Estimated model cost for all sixteen decisions was just over one cent. | Show the sample size and estimated cost. Clarify the evaluation used repeated layouts of eight park cameras. |
-| 02:48 | 02:58 | 6 · Try Incarta | Try it with a place and something you want to see. Incarta gives you the frame, the time, and the original camera. | Hold the public app link through the end of the video. |
+**Voice** Kokoro af_heart  ·  **Runtime** 2:40.17
 
-## Code shown in the film
+## 0:00.00–0:09.67   A real-time search engine for the physical world.
 
-| Time | Source |
-| --- | --- |
-| 1:39 | [incarta/src/old-faithful-alert.js](https://github.com/pbudlong/muse-ember-hackathon-build/blob/ea8bd3bcfaf344e28ec491b64eded1e39e1887b1/incarta/src/old-faithful-alert.js#L34-L35) |
-| 1:53 | [incarta/src/search.js](https://github.com/pbudlong/muse-ember-hackathon-build/blob/ea8bd3bcfaf344e28ec491b64eded1e39e1887b1/incarta/src/search.js#L18-L19) |
-| 2:02 | [worker/incarta-cameras.js](https://github.com/pbudlong/muse-ember-hackathon-build/blob/ea8bd3bcfaf344e28ec491b64eded1e39e1887b1/worker/incarta-cameras.js#L30-L36) |
-| 2:09 | [worker/incarta-observation.js](https://github.com/pbudlong/muse-ember-hackathon-build/blob/ea8bd3bcfaf344e28ec491b64eded1e39e1887b1/worker/incarta-observation.js#L58-L62) |
-| 2:17 | [incarta/src/search.js](https://github.com/pbudlong/muse-ember-hackathon-build/blob/ea8bd3bcfaf344e28ec491b64eded1e39e1887b1/incarta/src/search.js#L34-L38) |
+Welcome to Incarta. A real-time search engine for the physical world. Ask what you want to see, and it finds a recent camera frame that shows it.
 
-## Presenter links
+*Opening slide with the Incarta pitch.*
 
+## 0:09.67–0:27.00   Ten minutes to air
 
-- [Yosemite search](https://incarta.pete887281.chatgpt.site/?q=Where+in+Yosemite+can+I+see+fog+covering+the+cliffs+right+now%3F). The captured December 2 result was recorded at 3:57 p.m. Pacific. Live conditions may select a different frame.
-- [Old Faithful alert replay](https://incarta.pete887281.chatgpt.site/demo/old-faithful-alert). The demo replays saved model decisions. A shorter steam-only test also produced a false alert.
-- [National Park Service eruption intervals and duration](https://www.nps.gov/yell/planyourvisit/exploreoldfaithful.htm) and [the independent December 2 eruption observation](https://geysertimes.org/eruption.php?id=1573725).
-- [Caltrans weather-desk context](https://dot.ca.gov/-/media/dot-media/programs/traffic-operations/documents/trafficops/202602-tom-ch-110-transportation-mgmt-centers-a11y.pdf#page=46). The producer and parent are illustrative scenarios.
-- Evaluation scope: four viewer questions, two captures of eight park cameras, repeated layouts. The 16 model calls cost an estimated $0.011183 in total.
+Let’s say you produce a local weather segment. It’s ten minutes to air. In Yosemite Valley, one camera shows sunlit granite. Another shows fog hiding the cliffs. Both are online. But at this point, how is anybody to know which picture tells the weather story you’re looking for?
 
-Timing is the edit target, pending the final Kokoro af_heart voice render.
+*Two Yosemite views recorded at 3:23 p.m. Pacific.*
+
+## 0:27.00–0:38.21   Yosemite search
+
+So you go to Incarta and type, “Where in Yosemite can I see fog covering the cliffs right now?” You know which picture the segment needs. Incarta works out which cameras to check.
+
+*Run the Yosemite search in the app with a real terminal beside it, about a quarter of the screen. Show the request, number of frames compared, actual match or no-match, and source time as the response arrives.*
+
+## 0:38.21–0:57.33   Yosemite result
+
+In our recorded daylight search at three fifty-seven Pacific today, December second, three cameras supplied recent frames. Ember picked the Half Dome view. Look at the right-hand ridge, where the fog meets the granite. You can see exactly when the frame was published and open the original camera before using it.
+
+*Show the saved December 2 daylight result from 3:57 p.m. Pacific for this narration. Keep the new terminal run labeled with its own time and outcome.*
+
+## 0:57.33–1:14.79   A parent’s request
+
+Now let’s look at one way a parent may use Incarta. Your daughter wants to see Old Faithful erupt. You need to know when the plume starts growing so you can show her just after it starts. An Old Faithful eruption usually lasts just a minute and a half to five minutes. You don’t want either of you to miss it.
+
+*Show the parent’s request and the Yellowstone replay. Keep the terminal beside the app and identify the observations as recorded.*
+
+## 1:14.79–1:33.62   Yellowstone alert replay
+
+So you turn on the demo alert. Watch the trees behind the steam. At first the plume drifts sideways. Now a dense column rises. That saved observation triggers the alert at eleven forty-seven and twelve seconds, Mountain Time. An independent observer recorded an eruption that minute.
+
+*Opt in. Show the terminal reporting each observation as this replay processes it, including the plume change, its source time, and the actual alert event. Keep the notification visible in the app.*
+
+## 1:33.62–1:43.38   Choose fresh frames
+
+For that Yosemite search, Incarta shortlisted cameras by place and scene. Three supplied recent frames. These are the two calls that selected them.
+
+*Switch to the larger source-code view. Show the shortlist and freshness check in search.js.*
+
+## 1:43.38–1:55.79   Send the pictures to Ember
+
+Here each camera becomes a labeled image. The worker sends the question and those images to Muse Ember. The response names a selected view, a runner-up, and the visible evidence for the choice.
+
+*Show the labeled JPEG input, required fields and Meta Responses API call.*
+
+## 1:55.79–2:05.88   Return the source frame
+
+If nothing matches, the app says so. Otherwise it maps the selected label back to the original frame and its timestamp. Here’s the fog Ember picked out.
+
+*Show the selected ID lookup and return to the timestamped source frame.*
+
+## 2:05.88–2:32.71   Measured results
+
+We asked twelve questions about the same hundred and eleven camera frames. Using the directory, Incarta got nine right. With Ember’s descriptions, it got all twelve, including four correct no-matches. Across twenty-two matched single-camera searches, the median time to an answer was two point seven seconds on demand and two point two with prefetching. And in a separate study, ninety-six Ember comparisons cost an estimated eight cents altogether.
+
+*Show 9/12 and 12/12 against labels set in advance by a Codex visual reviewer. Show warm-search medians of 2.69 s and 2.19 s across 22 matched pairs. Prefetch finished first in 14 pairs. Show $0.076019 total estimated model cost across 96 separate comparisons.*
+
+## 2:32.71–2:40.17   Try Incarta
+
+Try it with a place and something you want to see. Incarta gives you the frame, the time, and the original camera.
+
+*Display the app address and invite a search of the viewer’s own.*
+
+[Open Incarta](https://incarta.pete887281.chatgpt.site/)

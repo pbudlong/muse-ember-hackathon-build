@@ -1,20 +1,15 @@
-# Incarta
+# Incarta hackathon presentation
 
-A real-time search engine for the physical world.
-
-[Watch the 2:58 demo](https://incarta-presentation.pete887281.chatgpt.site/), [open the interactive app](https://incarta.pete887281.chatgpt.site/), or [download the narrated video](https://incarta-presentation.pete887281.chatgpt.site/incarta.mp4).
+[Watch the 2:40 film](https://incarta-presentation.pete887281.chatgpt.site/) · [Try your own live search](https://incarta.pete887281.chatgpt.site/) · [Download the editable deck](https://incarta-presentation.pete887281.chatgpt.site/pitch.pptx) · [Download the timed script](https://incarta-presentation.pete887281.chatgpt.site/script.docx)
 
 | Film time | What to look for |
 | --- | --- |
-| 0:30 | A weather producer searches Yosemite for fog covering the cliffs. The recorded December 2 daylight result compared three recent frames. |
-| 1:29 | A parent turns on the Old Faithful demo notification. At 1:39 the saved observation and the code that delivers the alert appear together. |
-| 1:53 | The camera shortlist, timestamp check, labeled JPEGs, Meta Responses API call, and source frame lookup behind the Yosemite answer. |
-| 2:29 | Ember matched 15 of 16 answers in a blinded evaluation on repeated layouts of eight park cameras. The estimated model cost for those 16 decisions was $0.0112. |
+| 0:27 | A real Yosemite search compares three evening views. It returns no match in the dark. The terminal shows the actual request and response. |
+| 0:38 | The earlier 3:57 p.m. Pacific result shows fog meeting granite on the right-hand ridge of the Half Dome view. |
+| 1:15 | The Yellowstone replay displays three saved observations and triggers its alert at 11:47:12 a.m. Mountain time. |
+| 1:34 | See how Incarta chooses cameras, sends labeled source frames to Ember and returns the selected original. |
+| 2:06 | Compare search accuracy, warm search times and estimated model cost. |
 
-The Yellowstone demo uses recorded observations. The 11:47:12 a.m. MST frame triggered the rule for sustained plume growth. A shorter steam-only control also triggered a false alert.
+On the same 111 frozen frames, directory-based search answered 9 of 12 questions correctly. Adding Ember’s scene descriptions raised that to 12 of 12. Both systems used Ember to compare the final shortlist. On 22 matched warm single-camera searches the observed medians were 2.69 seconds on demand and 2.19 seconds with prefetch. In a separate study, 96 comparisons cost an estimated $0.076019. [Accuracy](evidence/prefetch-evaluation.md) · [Latency](evidence/prefetch-latency-study.md) · [Cost and sample design](evidence/cost-study.md)
 
-## Presentation files
-
-- [Editable PowerPoint](pitch.pptx)
-- [Timed narration and links to the code shown](presentation-script.md)
-- [English captions](captions.vtt)
+The Yellowstone example replays recorded observations. A separate steam-only control also triggered a false alert. [Run the replay](https://incarta.pete887281.chatgpt.site/demo/old-faithful-alert) · [Inspect the two terminal traces](evidence/film-terminal-traces.json)
