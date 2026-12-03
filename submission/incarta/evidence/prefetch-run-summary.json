@@ -1,0 +1,370 @@
+{
+  "model": "muse-ember-1.0",
+  "cutoffUTC": "2026-12-03T01:52:50.489Z",
+  "acquisition": {
+    "candidateCatalogSize": 12868,
+    "waves": [
+      "pilot",
+      "expand",
+      "roll2048",
+      "roll8192",
+      "rollall"
+    ],
+    "cameraIds": 12868,
+    "passesSourceClock": 11954,
+    "distinctDigestsAtFetch": 11828,
+    "sourceStatus": {
+      "fresh": 11954,
+      "stale_or_unverified": 859,
+      "unavailable": 55
+    },
+    "sourceClocks": {
+      "published": 11087,
+      "captured": 867
+    },
+    "providers": {
+      "Caltrans": {
+        "attempted": 3422,
+        "freshAtFetch": 3406,
+        "camerasWithDescription": 3386
+      },
+      "Dirección General de Tráfico": {
+        "attempted": 1982,
+        "freshAtFetch": 1914,
+        "camerasWithDescription": 1781
+      },
+      "DriveBC": {
+        "attempted": 1014,
+        "freshAtFetch": 962,
+        "camerasWithDescription": 802
+      },
+      "Fintraffic": {
+        "attempted": 2227,
+        "freshAtFetch": 2216,
+        "camerasWithDescription": 2137
+      },
+      "Hong Kong Transport Department": {
+        "attempted": 980,
+        "freshAtFetch": 979,
+        "camerasWithDescription": 947
+      },
+      "National Park Service": {
+        "attempted": 113,
+        "freshAtFetch": 94,
+        "camerasWithDescription": 90
+      },
+      "Singapore LTA": {
+        "attempted": 8,
+        "freshAtFetch": 8,
+        "camerasWithDescription": 8
+      },
+      "Statens vegvesen": {
+        "attempted": 893,
+        "freshAtFetch": 849,
+        "camerasWithDescription": 846
+      },
+      "Transport for London": {
+        "attempted": 779,
+        "freshAtFetch": 772,
+        "camerasWithDescription": 753
+      },
+      "U.S. Geological Survey": {
+        "attempted": 948,
+        "freshAtFetch": 265,
+        "camerasWithDescription": 243
+      },
+      "Vegagerðin": {
+        "attempted": 499,
+        "freshAtFetch": 486,
+        "camerasWithDescription": 456
+      },
+      "Yosemite Conservancy": {
+        "attempted": 3,
+        "freshAtFetch": 3,
+        "camerasWithDescription": 3
+      }
+    },
+    "geographies": [
+      "Canada",
+      "Finland",
+      "Hong Kong",
+      "Iceland",
+      "Norway",
+      "Singapore",
+      "Spain",
+      "United Kingdom",
+      "United States"
+    ],
+    "firstFetchUTC": "2026-12-03T00:50:31.332Z",
+    "lastFetchUTC": "2026-12-03T01:51:01.110Z",
+    "elapsedMinutes": 60.5,
+    "rejectionReasons": {
+      "confirmed_stale_publication": 750,
+      "stale_or_unverified_source_clock": 109,
+      "unavailable": 55
+    },
+    "medianAcceptedAgeSeconds": 203.59,
+    "p95AcceptedAgeSeconds": 627.93
+  },
+  "initialCamerasWithDescription": 11452,
+  "initialCamerasWithModelUnusable": 1199,
+  "initialCamerasWithKnownSourcePlaceholder": 128,
+  "initialTerminalStatus": {
+    "indexed": 11322,
+    "expired_in_queue": 497,
+    "reused": 130,
+    "network_error": 4,
+    "failed": 1
+  },
+  "qualifiedWithoutLocalIndexOutcome": 0,
+  "indexedUniqueFrames": 11729,
+  "indexingReceipts": {
+    "uniqueResponses": 11731,
+    "estimatedMicrodollars": 3297025,
+    "includedUnsuccessfulModelResponseMicrodollars": 3690,
+    "byStatus": {
+      "invalid_model_output": 10,
+      "indexed": 11721
+    },
+    "inputTokens": 7375346,
+    "outputTokens": 5109050
+  },
+  "databaseSnapshot": {
+    "descriptions": 11735,
+    "model_calls": 11735,
+    "estimated_microdollars": 3297136,
+    "cameras_seen": 11465,
+    "current_frames": 1417,
+    "as_of": "2026-12-03T01:52:50.489Z",
+    "version": "scene-v1"
+  },
+  "sharedProjectLedger": {
+    "spent_microdollars": 3527382,
+    "remaining_microdollars": 6472618,
+    "today_requests": 12012,
+    "limit_microdollars": 10000000,
+    "day": "2026-12-02",
+    "time_zone": "America/Los_Angeles"
+  },
+  "waves": {
+    "pilot": {
+      "attempted": 128,
+      "sourceClockQualified": 111,
+      "cameraIdsWithResult": 111,
+      "receiptEvents": {
+        "invalid_model_output": 9,
+        "busy": 9,
+        "indexed": 111
+      }
+    },
+    "expand": {
+      "attempted": 384,
+      "sourceClockQualified": 337,
+      "cameraIdsWithResult": 160,
+      "receiptEvents": {
+        "indexed": 159,
+        "network_error": 1,
+        "expired_in_queue": 177,
+        "reused": 1
+      }
+    },
+    "roll2048": {
+      "attempted": 1536,
+      "sourceClockQualified": 1385,
+      "cameraIdsWithResult": 1257,
+      "receiptEvents": {
+        "indexed": 1238,
+        "reused": 19,
+        "network_error": 5,
+        "expired_in_queue": 124
+      }
+    },
+    "roll8192": {
+      "attempted": 6144,
+      "sourceClockQualified": 5489,
+      "cameraIdsWithResult": 5314,
+      "receiptEvents": {
+        "indexed": 5263,
+        "expired_in_queue": 175,
+        "reused": 51,
+        "network_error": 7,
+        "failed": 3,
+        "invalid_model_output": 1
+      }
+    },
+    "rollall": {
+      "attempted": 4676,
+      "sourceClockQualified": 4632,
+      "cameraIdsWithResult": 4610,
+      "receiptEvents": {
+        "indexed": 4551,
+        "expired_in_queue": 21,
+        "reused": 59,
+        "network_error": 12,
+        "failed": 3
+      }
+    },
+    "refresh": {
+      "attempted": 128,
+      "sourceClockQualified": 117,
+      "cameraIdsWithResult": 111,
+      "receiptEvents": {
+        "indexed": 111,
+        "expired_in_queue": 5,
+        "network_error": 1
+      }
+    },
+    "refresh-final": {
+      "attempted": 128,
+      "sourceClockQualified": 112,
+      "cameraIdsWithResult": 110,
+      "receiptEvents": {
+        "indexed": 110,
+        "expired_in_queue": 2
+      }
+    },
+    "refresh-judge1": {
+      "attempted": 128,
+      "sourceClockQualified": 113,
+      "cameraIdsWithResult": 113,
+      "receiptEvents": {
+        "indexed": 113,
+        "network_error": 1
+      }
+    },
+    "refresh-quick": {
+      "attempted": 128,
+      "sourceClockQualified": 115,
+      "cameraIdsWithResult": 108,
+      "receiptEvents": {
+        "reused": 43,
+        "indexed": 65,
+        "expired_in_queue": 7
+      }
+    }
+  },
+  "rapidRefresh": {
+    "fromWave": "refresh",
+    "toWave": "refresh-quick",
+    "comparable": 114,
+    "unchanged": 51,
+    "changed": 63,
+    "becameFresh": 1,
+    "becameUnavailable": 3,
+    "unavailableBoth": 10,
+    "medianSecondsBetweenSamples": 83.05,
+    "p95SecondsBetweenSamples": 84.88
+  },
+  "validation": {
+    "frozenCohort": 111,
+    "labeledQueries": 12,
+    "directoryCorrect": 9,
+    "withDescriptionsCorrect": 12,
+    "correctAbstentionsBoth": 4,
+    "latencyPairs": 22,
+    "medianSecondsOnDemand": 2.69,
+    "medianSecondsPrefetch": 2.19,
+    "prefetchFasterPairs": 14,
+    "costStudyCalls": 96,
+    "costStudyEstimatedUSD": 0.076019
+  },
+  "sourceIntegrity": {
+    "catalogDistinctCameraIds": 12868,
+    "distinctOriginalJpegHashesVerified": 11828,
+    "distinctOriginalBytesVerified": 954070606,
+    "failures": 0
+  },
+  "exploratoryLightingSplit": {
+    "daylight only": {
+      "fog-yosemite": {
+        "directory": true,
+        "prefetch": true
+      },
+      "queued-cars": {
+        "directory": true,
+        "prefetch": true
+      },
+      "river": {
+        "directory": true,
+        "prefetch": true
+      }
+    },
+    "no visible target": {
+      "red-bus": {
+        "directory": true,
+        "prefetch": true
+      },
+      "bridge-ca": {
+        "directory": true,
+        "prefetch": true
+      },
+      "equipment": {
+        "directory": true,
+        "prefetch": true
+      },
+      "sail": {
+        "directory": true,
+        "prefetch": true
+      }
+    },
+    "low light only": {
+      "tunnel": {
+        "directory": false,
+        "prefetch": true
+      },
+      "snow-road": {
+        "directory": true,
+        "prefetch": true
+      },
+      "curve": {
+        "directory": false,
+        "prefetch": true
+      },
+      "london": {
+        "directory": true,
+        "prefetch": true
+      }
+    },
+    "both lighting conditions": {
+      "stacked": {
+        "directory": false,
+        "prefetch": true
+      }
+    }
+  },
+  "publicSearchVerification": [
+    {
+      "question": "Show me a road with snow on the shoulders and visible pavement",
+      "status": "match",
+      "compared": 8,
+      "prefetched": 8,
+      "camera": "vt28 Eskola · view 1",
+      "sourceTime": "2026-12-03T01:23:50.000Z",
+      "verifiedOriginal": true,
+      "modelResponseId": "resp_6b10c7ee02adaccc4f1a4aaa",
+      "checkedAt": "2026-12-03T01:37:50.826Z"
+    },
+    {
+      "question": "Where can I see lit city traffic at night?",
+      "status": "match",
+      "compared": 8,
+      "prefetched": 8,
+      "camera": "I-405 : (14) SR-73",
+      "sourceTime": "2026-12-03T01:33:06.000Z",
+      "verifiedOriginal": true,
+      "modelResponseId": "resp_6b10c7f3d95420a5bd3a486e",
+      "checkedAt": "2026-12-03T01:37:55.206Z"
+    },
+    {
+      "question": "Where in Yosemite can I see fog on the cliffs?",
+      "status": "no_match",
+      "compared": 2,
+      "prefetched": 2,
+      "camera": null,
+      "sourceTime": null,
+      "verifiedOriginal": null,
+      "modelResponseId": "resp_6b10c7f6fa1d7797d68c4ae2",
+      "checkedAt": "2026-12-03T01:37:58.446Z"
+    }
+  ]
+}
