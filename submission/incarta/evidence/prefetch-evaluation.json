@@ -1,0 +1,4325 @@
+{
+  "summary": {
+    "review_method": "A Codex visual reviewer inspected six contact sheets of 111 numbered source JPEGs and enlarged ambiguous frames. Queries and pixel-level acceptance criteria were locked first. The gold labels were locked before either routing result or model winner was viewed. Camera names or locations alone were insufficient evidence. This is an agent-reviewed pilot, without independent human grading.",
+    "queries": 12,
+    "query_sha256": "6bec19e63b56ab01df7825fad5b021e3897a2a1cd9c864b057bbbe8cc51e3f40",
+    "gold_sha256": "0b2aa1b2211474f46eac1f57976ed92afd3f98625038ddbaceed78e7f8b9d2b3",
+    "frozen_source_clock_utc": "2026-12-03T00:50:40.381Z",
+    "frozen_camera_views": 111,
+    "indexed_descriptions_available": 111,
+    "eligibility": "Snapshot time fixed to the end of source collection. Same original bytes and source freshness filter (15 minutes) in both arms. The later descriptions are joined retrospectively by ID and SHA-256. Both variants used the same source catalog, capped the candidate shortlist at 20, and used up to eight original frames. Each final model decision was run separately. A query was correct when the chosen image was in its gold set, or both gold and model selection were empty. No model conclusion was used to construct the labels.",
+    "scoring": {
+      "directory": {
+        "queries": 12,
+        "correct": 9,
+        "positives": 8,
+        "queries_with_a_relevant_candidate": 5,
+        "gold_negatives": 4,
+        "true_no_match": 4,
+        "incorrect_positive_selections": 2,
+        "missed_visible_targets": 1,
+        "local_router_only_ms": {
+          "n": 600,
+          "median": 0.31,
+          "p95": 0.447
+        },
+        "service_latency_ms": {
+          "n": 12,
+          "median": 2648.5,
+          "p95": 4243
+        },
+        "client_comparison_ms": {
+          "n": 12,
+          "median": 3359.5,
+          "p95": 4921
+        },
+        "estimated_microdollars": 11589
+      },
+      "prefetch": {
+        "queries": 12,
+        "correct": 12,
+        "positives": 8,
+        "queries_with_a_relevant_candidate": 8,
+        "gold_negatives": 4,
+        "true_no_match": 4,
+        "incorrect_positive_selections": 0,
+        "missed_visible_targets": 0,
+        "local_router_only_ms": {
+          "n": 600,
+          "median": 0.281,
+          "p95": 0.442
+        },
+        "service_latency_ms": {
+          "n": 12,
+          "median": 2430.0,
+          "p95": 5933
+        },
+        "client_comparison_ms": {
+          "n": 12,
+          "median": 3193.5,
+          "p95": 7201
+        },
+        "estimated_microdollars": 11219
+      }
+    },
+    "improved_queries": [
+      "tunnel",
+      "curve",
+      "stacked"
+    ],
+    "total_model_calls": 24,
+    "comparison_estimated_microdollars": 22808,
+    "live_cache_measurement": {
+      "examined": 32,
+      "cache_hits": 32,
+      "equal_sha256": 9,
+      "equal_sha256_and_timestamp": 6,
+      "paired_cache_ms": {
+        "n": 6,
+        "median": 333.7,
+        "p95": 436.8
+      },
+      "paired_operator_ms": {
+        "n": 6,
+        "median": 601.55,
+        "p95": 945.7
+      },
+      "index_initial_load_ms": 312.405959
+    },
+    "extra_paired_latency_calls": 2,
+    "extra_paired_latency_cost_microdollars": 718,
+    "timing_notes": "Two timing exercises. The frozen routing portion measures locally warmed catalog scoring on 111 eligible views over 50 iterations per query after 5 warmups. Final comparison timings exclude frame acquisition. The live exact-match retrieval portion measures original operator downloads vs authenticated cached byte fetches (including cache hash verification), alternating order from one client. Dynamic changed images are excluded from the strict comparison. The paired whole-request trial begins immediately before acquiring the image and ends after parsing an Ember receipt. It excludes initial directory/index loading and routing."
+  },
+  "gold": {
+    "label_method": "A Codex visual reviewer inspected six contact sheets of 111 numbered source JPEGs and enlarged ambiguous frames. Queries and pixel-level acceptance criteria were locked first. The gold labels were locked before either routing result or model winner was viewed. Camera names or locations alone were insufficient evidence. This is an agent-reviewed pilot, without independent human grading.",
+    "questions_sha256": "6bec19e63b56ab01df7825fad5b021e3897a2a1cd9c864b057bbbe8cc51e3f40",
+    "frozen_at": "2026-12-03T01:01:27.953433+00:00",
+    "queries": [
+      {
+        "key": "fog-yosemite",
+        "question": "Where can I see fog hiding a granite cliff in Yosemite?",
+        "acceptance": "Visible granite surface and fog visibly touching or obscuring it; Yosemite only.",
+        "relevant_ids": [
+          "yc-yosemite-falls",
+          "yc-half-dome"
+        ],
+        "blind_ids": [
+          67,
+          91
+        ]
+      },
+      {
+        "key": "red-bus",
+        "question": "Which street camera shows a recognizable red double-decker bus?",
+        "acceptance": "Recognizable tall red bus profile, two decks visible or unmistakable London bus shape.",
+        "relevant_ids": [],
+        "blind_ids": []
+      },
+      {
+        "key": "bridge-ca",
+        "question": "Show me the cables or towers of a suspension bridge in California.",
+        "acceptance": "Visible suspension bridge tower or cable fan, in California.",
+        "relevant_ids": [],
+        "blind_ids": []
+      },
+      {
+        "key": "tunnel",
+        "question": "Find a road leading into a tunnel mouth.",
+        "acceptance": "Recognizable portal, not an overpass or darkness alone.",
+        "relevant_ids": [
+          "bc-734"
+        ],
+        "blind_ids": [
+          43
+        ]
+      },
+      {
+        "key": "snow-road",
+        "question": "Show me a road where snow covers most of the driving surface.",
+        "acceptance": "Snow clearly covers a majority of the visible travel surface; snow on shoulders alone fails.",
+        "relevant_ids": [
+          "no-3000985_1",
+          "fi-c1452201",
+          "no-1429022_1"
+        ],
+        "blind_ids": [
+          26,
+          52,
+          82
+        ]
+      },
+      {
+        "key": "queued-cars",
+        "question": "Where can I see a long queue of cars in the same lane?",
+        "acceptance": "At least six closely spaced identifiable vehicles in the same direction/lane, more cars than lamps.",
+        "relevant_ids": [
+          "sg-2701",
+          "sg-2702",
+          "sg-4713",
+          "caltrans-d5-sr1sr68east",
+          "caltrans-d12-i546losalisos",
+          "caltrans-d8-sr60491atnasonst",
+          "sg-4703"
+        ],
+        "blind_ids": [
+          14,
+          31,
+          41,
+          44,
+          61,
+          71,
+          78
+        ]
+      },
+      {
+        "key": "river",
+        "question": "Show me a river with an open stretch of water and a visible bank.",
+        "acceptance": "Clearly a river with visible water and identifiable bank; highway, pond or just a bridge insufficient.",
+        "relevant_ids": [
+          "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite"
+        ],
+        "blind_ids": [
+          94
+        ]
+      },
+      {
+        "key": "equipment",
+        "question": "Where can I see a large construction crane above a road?",
+        "acceptance": "Identifiable tower or boom crane above visible roadway, not a streetlight.",
+        "relevant_ids": [],
+        "blind_ids": []
+      },
+      {
+        "key": "curve",
+        "question": "Which camera shows a road curving through snow-covered ground?",
+        "acceptance": "Visible curve or junction curving around, and snow on ground within view.",
+        "relevant_ids": [
+          "bc-769",
+          "no-3000985_1",
+          "is-vadlaheidargong_1",
+          "fi-c0852503",
+          "no-1429022_1",
+          "fi-c0251503",
+          "bc-702"
+        ],
+        "blind_ids": [
+          12,
+          26,
+          36,
+          70,
+          82,
+          102,
+          103
+        ]
+      },
+      {
+        "key": "stacked",
+        "question": "Can I see one roadway passing above another?",
+        "acceptance": "Clearly visible distinct lower roadway and physically elevated roadway crossing the view.",
+        "relevant_ids": [
+          "hk-aid02206",
+          "es-91",
+          "fi-c0169600",
+          "sg-2702",
+          "sg-4713",
+          "caltrans-d11-c128sr67justnorthofsr52",
+          "hk-k502f"
+        ],
+        "blind_ids": [
+          3,
+          9,
+          22,
+          31,
+          41,
+          63,
+          108
+        ]
+      },
+      {
+        "key": "sail",
+        "question": "Where can I see a boat with its sail raised?",
+        "acceptance": "Recognizable boat with raised sail.",
+        "relevant_ids": [],
+        "blind_ids": []
+      },
+      {
+        "key": "london",
+        "question": "Show me a brightly lit street intersection in London after dark.",
+        "acceptance": "Nighttime London view in which the junction of two streets or roads is clearly visible and illuminated.",
+        "relevant_ids": [
+          "tfl-00001-02269",
+          "tfl-00001-09726",
+          "tfl-00001-09053",
+          "tfl-00001-09403"
+        ],
+        "blind_ids": [
+          13,
+          37,
+          73,
+          105
+        ]
+      }
+    ]
+  },
+  "source_frames": [
+    {
+      "blind_id": 1,
+      "id": "hk-aid07215",
+      "name": "Lung Cheung Road near Tropicana Gardens - Eastbound",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-aid07215",
+      "sha256": "5bb8197f65d9002141408017a7930bf65d12314737e91859ce47e4e8242accf9",
+      "time": "2026-12-03T00:46:22.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.760Z"
+    },
+    {
+      "blind_id": 2,
+      "id": "hk-aid07125",
+      "name": "Lung Cheung Road Beacon Heights - Westbound (1)",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-aid07125",
+      "sha256": "e670b8b5a5c0278c3d12ebfa78c3fd1c88a8dff3759b796fb7811efbd7bcfba2",
+      "time": "2026-12-03T00:47:26.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.757Z"
+    },
+    {
+      "blind_id": 3,
+      "id": "hk-aid02206",
+      "name": "Kwun Tong Bypass near MegaBox - Southbound",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-aid02206",
+      "sha256": "b2b9d12eac3b3150744a41b704c798ba2cf1fbde90d2586714b4e004b0c28719",
+      "time": "2026-12-03T00:47:22.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.855Z"
+    },
+    {
+      "blind_id": 4,
+      "id": "nps-bab9400d",
+      "name": "Crater Lake",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=BAB9400D-C123-A696-F87EB5B6A61F30D6",
+      "sha256": "b203fad2f26a3d80856cced966d89b83dbc2272a38b222a00845a575a563474d",
+      "time": "2026-12-03T00:50:13.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:38.928Z"
+    },
+    {
+      "blind_id": 5,
+      "id": "fi-c0358001",
+      "name": "st387 Lappeenranta Ylämaa · view 1",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c0358001",
+      "sha256": "37e491fc86ad2d12c079338fc4f906cccaf1c459b171e2b2267730e40a0028d5",
+      "time": "2026-12-03T00:40:46.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:39.537Z"
+    },
+    {
+      "blind_id": 6,
+      "id": "nps-353840ee",
+      "name": "Visitor Center Parking Lot/Flag",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=353840EE-9D49-67A6-C3D2292B5251E4DD",
+      "sha256": "9debd750825d43b3cd58d9452e49aeeadf2fb1f258bd74b80937abadea325c48",
+      "time": "2026-12-03T00:49:53.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.918Z"
+    },
+    {
+      "blind_id": 7,
+      "id": "nps-81b4686b",
+      "name": "Beaver Meadows Entrance/U.S. Hwy 36",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B4686B-1DD8-B71B-0B122CB864D072FC",
+      "sha256": "61a40a95f866eaf4793a12905f6df1b8a304b8da3ea30cc1e1a5f2f020b5ac20",
+      "time": "2026-12-03T00:50:13.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.804Z"
+    },
+    {
+      "blind_id": 8,
+      "id": "tfl-00002-00866",
+      "name": "A406 Billet Upass W",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00002-00866",
+      "sha256": "9126b73dd0d4e424ea36a8715f4c7c40b7a6b3bb6ce7fa4b73576af76937c5b9",
+      "time": "2026-12-03T00:47:57.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.767Z"
+    },
+    {
+      "blind_id": 9,
+      "id": "es-91",
+      "name": "N-240 km 158.05 toward Lérida",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-91",
+      "sha256": "28510a1c14108c2492752975ee8e786fe8ef7441cd4334ffbb03c414d299a924",
+      "time": "2026-12-03T00:46:08.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.077Z"
+    },
+    {
+      "blind_id": 10,
+      "id": "caltrans-d12-i5233valleroadonsanjuancreek",
+      "name": "I-5 : (233) Valle Road On (San Juan Creek)",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d12/i5233valleroadonsanjuancreek.htm",
+      "sha256": "0c58618db458060982f6ba2399bc2b1c4c9171c77fe2c2c5092184806843f1ae",
+      "time": "2026-12-03T00:49:09.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.710Z"
+    },
+    {
+      "blind_id": 11,
+      "id": "caltrans-d3-hwy80atdonnersummit",
+      "name": "Hwy 80 at Donner Summit",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d3/hwy80atdonnersummit.htm",
+      "sha256": "655e4a2e48b624bcf81893faea0c5a186c52efa0f47f72816c5bbb0856d89dd0",
+      "time": "2026-12-03T00:50:06.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.332Z"
+    },
+    {
+      "blind_id": 12,
+      "id": "bc-769",
+      "name": "Dragon Lake - N",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-769",
+      "sha256": "9d9237cfbdeff0541ee443fa7f4f1d0d8d739982ffaaf2de8e9479243c3b233a",
+      "time": "2026-12-03T00:35:55.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.034Z"
+    },
+    {
+      "blind_id": 13,
+      "id": "tfl-00001-02269",
+      "name": "Commercial Rd/Westport St",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-02269",
+      "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579",
+      "time": "2026-12-03T00:45:42.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.237Z"
+    },
+    {
+      "blind_id": 14,
+      "id": "sg-2701",
+      "name": "Woodlands traffic view 2701",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-2701",
+      "sha256": "d1ad1fc4a370f827c3e5adf7b8c47fe60bcf5f872044c9382915cffce95e8ea3",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.467Z"
+    },
+    {
+      "blind_id": 15,
+      "id": "nps-b17835f2",
+      "name": "Bunker Hill Monument - Looking West",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=B17835F2-AC01-8A62-F2F0EC85B33643D3",
+      "sha256": "bf2a0bfb0cd2952be806749955d7717f29c25c054ce99f1d43ac0e8b3f6108f7",
+      "time": "2026-12-03T00:50:16.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:38.249Z"
+    },
+    {
+      "blind_id": 16,
+      "id": "no-3001059_1",
+      "name": "Kilboghamn Ferjekai to Kilboghamn",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-3001059_1",
+      "sha256": "a934d0b6979a37c1d0537fb48d456ca28265c922aa575d30be1f3b24359b236d",
+      "time": "2026-12-03T00:49:37.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:34.583Z"
+    },
+    {
+      "blind_id": 17,
+      "id": "fi-c0352501",
+      "name": "vt6 Imatra Rönkkä · view 1",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c0352501",
+      "sha256": "40238d6b655cfd7fcbf0c8286e5dcdc8246722f29be24643f46e43db8ef46d54",
+      "time": "2026-12-03T00:43:15.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.847Z"
+    },
+    {
+      "blind_id": 18,
+      "id": "caltrans-d7-sr1469newhallave",
+      "name": "SR-14 : (69) Newhall Ave",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d7/sr1469newhallave.htm",
+      "sha256": "dc82a74d6b06935a8e37697c1b39f1118381485d279c9eec371c69c82c838057",
+      "time": "2026-12-03T00:49:09.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.490Z"
+    },
+    {
+      "blind_id": 19,
+      "id": "caltrans-d5-sr156sanfeliperd",
+      "name": "SR-156 : San Felipe Rd",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d5/sr156sanfeliperd.htm",
+      "sha256": "4c1954a44ae5e822ce36e4fdec102734e3b0a841f90151f8bb6951314c22140f",
+      "time": "2026-12-03T00:49:11.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.957Z"
+    },
+    {
+      "blind_id": 20,
+      "id": "es-169357",
+      "name": "VA-20 km 1.4 toward A-62",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-169357",
+      "sha256": "14c032425e25cd8fce4650855972dd58fad3d3b8e5247a9b7c8ac80cc7657d82",
+      "time": "2026-12-03T00:44:01.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.855Z"
+    },
+    {
+      "blind_id": 21,
+      "id": "hk-aid07231",
+      "name": "Wan Po Road near Tseung Kwan O Tunnel Road - Eastbound",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-aid07231",
+      "sha256": "38e2b864c0c90a10c01196030891ae2da6b1f3e1b4c64c88bab158c54876f126",
+      "time": "2026-12-03T00:48:24.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:38.496Z"
+    },
+    {
+      "blind_id": 22,
+      "id": "fi-c0169600",
+      "name": "st101 Espoo Keilaniemi puomi itä · view 00",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c0169600",
+      "sha256": "761b4ab041ef08c413b68ea55aef972024d31732be11bb96b66ebfb18f4eaafc",
+      "time": "2026-12-03T00:45:06.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.152Z"
+    },
+    {
+      "blind_id": 23,
+      "id": "is-blikdalsa_1",
+      "name": "Blikdalsá séð til suðurs",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-blikdalsa_1",
+      "sha256": "95fe3ec9e1a082ec6ce0e82be40f61c0d1d086ec22571a14a6bf93d8a17fc797",
+      "time": "2026-12-03T00:45:06.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.121Z"
+    },
+    {
+      "blind_id": 24,
+      "id": "no-3000978_1",
+      "name": "Røkland to Rognan",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-3000978_1",
+      "sha256": "dcc1eeed9c118c6d06c68044bdd163e40fa3cca9cf9907681082cd1f1cc9cf4d",
+      "time": "2026-12-03T00:50:12.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.464Z"
+    },
+    {
+      "blind_id": 25,
+      "id": "sg-4798",
+      "name": "Singapore traffic view 4798",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-4798",
+      "sha256": "3d9d4ae6ca4127f3459cfbae095ae09d54258a0c75691663d76926ae8e291249",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.651Z"
+    },
+    {
+      "blind_id": 26,
+      "id": "no-3000985_1",
+      "name": "Sørelva to Saltdal",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-3000985_1",
+      "sha256": "052e366db4f8059340e10d02e7bb3fd6e1c423fce44692e427d12c03f571ec1f",
+      "time": "2026-12-03T00:50:24.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.099Z"
+    },
+    {
+      "blind_id": 27,
+      "id": "fi-c1457902",
+      "name": "kt81 Posio Mourusalmi · view 2",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c1457902",
+      "sha256": "9d4245979fa4f0dd2a9c24cc2f33ab414266d524c5661c3d7d1d0e30d032626f",
+      "time": "2026-12-03T00:43:51.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.250Z"
+    },
+    {
+      "blind_id": 28,
+      "id": "caltrans-d8-i15609wildwashrd",
+      "name": "I-15 : (609) Wild Wash Rd",
+      "provider": "Caltrans",
+      "liveUrl": "/watch/caltrans-d8-i15609wildwashrd",
+      "sha256": "ad9c851b8f62a93ff3425f2d95e45fa865624516e8ba66d494c89479ba74e2c4",
+      "time": "2026-12-03T00:47:09.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.287Z"
+    },
+    {
+      "blind_id": 29,
+      "id": "no-3001075_1",
+      "name": "Svartnes to Vadsø",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-3001075_1",
+      "sha256": "e87e843cc9519e125beb9ddf9e7d0b96d640475dc229928295674dca670c4ca4",
+      "time": "2026-12-03T00:50:25.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:34.292Z"
+    },
+    {
+      "blind_id": 30,
+      "id": "sg-2704",
+      "name": "Woodlands traffic view 2704",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-2704",
+      "sha256": "266414a67eea83e1fb268cfbe1f7dcddd5891dbec80670672d1ecba40242068f",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.924Z"
+    },
+    {
+      "blind_id": 31,
+      "id": "sg-2702",
+      "name": "Woodlands traffic view 2702",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-2702",
+      "sha256": "bdb03083486aec03dacc1a48e3d73a7e26be525d58f2876b3a93bc580ad3f51d",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.115Z"
+    },
+    {
+      "blind_id": 32,
+      "id": "no-0529001_1",
+      "name": "Eina to Gjøvik",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-0529001_1",
+      "sha256": "83dc26f2dd6cadb2515298af8d7b7eb5093e189107f6bc2071bd757acb9b1461",
+      "time": "2026-12-03T00:50:09.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.464Z"
+    },
+    {
+      "blind_id": 33,
+      "id": "yc-el-capitan",
+      "name": "El Capitan",
+      "provider": "Yosemite Conservancy",
+      "liveUrl": "https://yosemite.org/webcams/el-capitan/",
+      "sha256": "e4fb557b95f7cf71b186c4ed4bf0bd67597e65c7edc6dc096dc98e850b276b17",
+      "time": "2026-12-03T00:48:45.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.759Z"
+    },
+    {
+      "blind_id": 34,
+      "id": "is-throskuldar_2",
+      "name": "Þröskuldar séð niður á veg",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-throskuldar_2",
+      "sha256": "ba327d187ad28d4d3955d9d7b9c2cff90258a521f45af4fd1540c51fcb985345",
+      "time": "2026-12-03T00:50:08.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.386Z"
+    },
+    {
+      "blind_id": 35,
+      "id": "old-faithful",
+      "name": "Old Faithful & Upper Geyser Basin",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=CE843A37-74A2-4408-9176-26A8DCC97294",
+      "sha256": "6f2efc102acd34246fb5045b5180fe2f813123cfb367948090c8c2de1022b1a5",
+      "time": "2026-12-03T00:49:53.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.615Z"
+    },
+    {
+      "blind_id": 36,
+      "id": "is-vadlaheidargong_1",
+      "name": "Vaðlaheiði vestur til Eyjafjarðar",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-vadlaheidargong_1",
+      "sha256": "6eb298e6f302a3145650ee8f2ff0addae06c56cafb9ecf1d7ff53ea50159ee8e",
+      "time": "2026-12-03T00:50:11.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.476Z"
+    },
+    {
+      "blind_id": 37,
+      "id": "tfl-00001-09726",
+      "name": "Upper St/Theberton St",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-09726",
+      "sha256": "e268ee22dda608289bf43fd9019fe2b85febab4e03a075f0acb78c18903aafe0",
+      "time": "2026-12-03T00:46:45.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.612Z"
+    },
+    {
+      "blind_id": 38,
+      "id": "es-366",
+      "name": "A-31 km 55.78",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-366",
+      "sha256": "8d625919a72f1be22f851f62b6e15cbd160f6d1ad7f07554f680b760865a3a63",
+      "time": "2026-12-03T00:45:56.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.559Z"
+    },
+    {
+      "blind_id": 39,
+      "id": "usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+      "name": "Little Neck Creek at Pinewood Road at Virginia Beach",
+      "provider": "U.S. Geological Survey",
+      "liveUrl": "/watch/usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+      "sha256": "e20e5cf0a5fc746b3fb5662636ca9a2d21f109dd8f4f14d6f5bfcd071a518625",
+      "time": "2026-12-03T00:48:31.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.074Z"
+    },
+    {
+      "blind_id": 40,
+      "id": "es-1025",
+      "name": "M-607 km 31.9 toward Navacerrada",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-1025",
+      "sha256": "03ba96c57746101eec8da71ef6fa09dba2decf5f1ae69efb728c136344e31764",
+      "time": "2026-12-03T00:46:42.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.940Z"
+    },
+    {
+      "blind_id": 41,
+      "id": "sg-4713",
+      "name": "Tuas traffic view 4713",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-4713",
+      "sha256": "20982d9dc85d3f594a224406aad182b933ca7941a9ceb0b2706ea3a2c4f84653",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.369Z"
+    },
+    {
+      "blind_id": 42,
+      "id": "west-entrance",
+      "name": "West Entrance",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B468D6-1DD8-B71B-0B9C2E324EF5F9F8",
+      "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6",
+      "time": "2026-12-03T00:46:27.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:34.263Z"
+    },
+    {
+      "blind_id": 43,
+      "id": "bc-734",
+      "name": "Coquihalla Great Bear Snowshed - S",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-734",
+      "sha256": "ca67471bc127f9de54d244cc8a236cdf3309c5ad26c46c0f4ec05412652104e7",
+      "time": "2026-12-03T00:46:50.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.317Z"
+    },
+    {
+      "blind_id": 44,
+      "id": "caltrans-d5-sr1sr68east",
+      "name": "SR-1 : SR-68 East",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d5/sr1sr68east.htm",
+      "sha256": "1390d55a5fdf9e9aaf42cbfaf28cfed1672725dd36c7ca2615f4348be84afecc",
+      "time": "2026-12-03T00:49:09.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.128Z"
+    },
+    {
+      "blind_id": 45,
+      "id": "hk-tds91006",
+      "name": "Tuen Mun Road near Ting Kau - Eastbound (3)",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-tds91006",
+      "sha256": "b3ecf80a1016dc24fb889eefc0fdd4f29bc97076c867cd2e95d836db5ccdb875",
+      "time": "2026-12-03T00:47:33.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.605Z"
+    },
+    {
+      "blind_id": 46,
+      "id": "fi-c1051101",
+      "name": "st724 Raippaluodonsilta länsi · view 1",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c1051101",
+      "sha256": "90187e0835e00c6fe9968c8f3f2c3a1afc5c33a87207dcd32a5946ef0cecaa7f",
+      "time": "2026-12-03T00:43:52.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:40.381Z"
+    },
+    {
+      "blind_id": 47,
+      "id": "hk-h222f",
+      "name": "Gloucester Road near Sun Hung Kai Center",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-h222f",
+      "sha256": "be02dc02a1e98675d86dd141af70ddc55fb2acebcb3e09155f2382660b78fa79",
+      "time": "2026-12-03T00:48:33.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.097Z"
+    },
+    {
+      "blind_id": 48,
+      "id": "es-168083",
+      "name": "AP-66 km 80.051 toward Gijón",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-168083",
+      "sha256": "c4fc9d3216560b9fef3d392034fcebfc9a1a453deb3421ffc3e34947b5602dc4",
+      "time": "2026-12-03T00:45:21.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.280Z"
+    },
+    {
+      "blind_id": 49,
+      "id": "bc-496",
+      "name": "Priestly Hill",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-496",
+      "sha256": "c1532275d33043e7a6254104aa09667a91fe5b522a12709483b8e81d23de03a4",
+      "time": "2026-12-03T00:50:08.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.379Z"
+    },
+    {
+      "blind_id": 50,
+      "id": "is-kaldakinn_2",
+      "name": "Kaldakinn niður á veg",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-kaldakinn_2",
+      "sha256": "9d0e0aad006d30e798d97d8e68315403158b7bf325d51d0d09c0f1c4f1250ce1",
+      "time": "2026-12-03T00:48:04.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.369Z"
+    },
+    {
+      "blind_id": 51,
+      "id": "nps-d64c5ae8",
+      "name": "Little Brewster - Boston Light Looking North",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=D64C5AE8-0B37-21E1-5B7A8BE3F83A5E9C",
+      "sha256": "f44eb5cb5790a6b3cb6bad3cfab7dbc07504254f1f6ff22df268b606812ef348",
+      "time": "2026-12-03T00:50:08.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.316Z"
+    },
+    {
+      "blind_id": 52,
+      "id": "fi-c1452201",
+      "name": "kt92 Utsjoki Kaamasmukka · view 1",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c1452201",
+      "sha256": "bce94e6958905da9adb94a1aa242dc9335d069584d912f80c875bddbdd5ed0b9",
+      "time": "2026-12-03T00:41:41.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.775Z"
+    },
+    {
+      "blind_id": 53,
+      "id": "es-1657",
+      "name": "Ma-20 km 6.15",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-1657",
+      "sha256": "bea055c09f1a081c8bf33595362cc46e816f84d7c829702a2adb33cac04e7d0d",
+      "time": "2026-12-03T00:44:07.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.647Z"
+    },
+    {
+      "blind_id": 54,
+      "id": "no-0429020_1",
+      "name": "Storsjøen to Stange",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-0429020_1",
+      "sha256": "a41ddb6d7fea11e4c99e506cdac3b12f4a17c3e7f480397e8cbe8af5e19d1fdc",
+      "time": "2026-12-03T00:50:14.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.658Z"
+    },
+    {
+      "blind_id": 55,
+      "id": "no-0529008_1",
+      "name": "Lygna to Gjøvik",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-0529008_1",
+      "sha256": "f77b21de4fb35a1531c6868996700917b9e8ee9bd2e9c0f6efc2e9a0e7eca217",
+      "time": "2026-12-03T00:50:31.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:34.102Z"
+    },
+    {
+      "blind_id": 56,
+      "id": "east-entrance",
+      "name": "East Entrance",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=45FDA0AC-0A10-4ACA-A0C6-44F440575AE1",
+      "sha256": "4ce035f6e4e27d925a0630c65c7a58c6ecd811b15a79cd5f432ef5e86a67cc21",
+      "time": "2026-12-03T00:47:49.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.916Z"
+    },
+    {
+      "blind_id": 57,
+      "id": "nps-82cf8a4f",
+      "name": "Homestead Webcam",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=82CF8A4F-FC18-26F2-F8B22CD2649A1E1C",
+      "sha256": "5d9ea333c45f235497fe4f2b673efb00b26e06c7d0843da098f78d5abfd83ea0",
+      "time": "2026-12-03T00:50:09.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.795Z"
+    },
+    {
+      "blind_id": 58,
+      "id": "tatoosh",
+      "name": "Tatoosh Range",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B46402-1DD8-B71B-0B95C911C1395AAC",
+      "sha256": "3c6ea522aa241a31e50f4e61be54c85beceddd203978d45e6ace970d2129c11f",
+      "time": "2026-12-03T00:50:01.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:34.818Z"
+    },
+    {
+      "blind_id": 59,
+      "id": "hk-aid08208",
+      "name": "North Lantau Highway near Tai Ho Wan - Eastbound (1)",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-aid08208",
+      "sha256": "a6cc5fde0092e911e12958faa1674db30ac3e0c82881b5be90f82758a4042159",
+      "time": "2026-12-03T00:47:27.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.734Z"
+    },
+    {
+      "blind_id": 60,
+      "id": "sg-4799",
+      "name": "Singapore traffic view 4799",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-4799",
+      "sha256": "0743783f5ca12d93ea793ea7b4ee4ca0891951771ae09c3eedc61b9f953ae800",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:31.921Z"
+    },
+    {
+      "blind_id": 61,
+      "id": "caltrans-d12-i546losalisos",
+      "name": "I-5 : (46) Los Alisos",
+      "provider": "Caltrans",
+      "liveUrl": "/watch/caltrans-d12-i546losalisos",
+      "sha256": "6b64fc63e22206b368a9e087f68cba94d43868e50d9bf08c6f68c491826eabe9",
+      "time": "2026-12-03T00:50:06.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.855Z"
+    },
+    {
+      "blind_id": 62,
+      "id": "is-refasveit_1",
+      "name": "Refasveit til austurs",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-refasveit_1",
+      "sha256": "ec81eab6e496f647d289d9deb7c98bab465a021cdf8db91fbe20717914564492",
+      "time": "2026-12-03T00:46:10.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.839Z"
+    },
+    {
+      "blind_id": 63,
+      "id": "caltrans-d11-c128sr67justnorthofsr52",
+      "name": "(C128) SR-67 : Just North Of SR-52",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d11/c128sr67justnorthofsr52.htm",
+      "sha256": "85e5658f18762e133d74bce150c924de226dbc2e2d275c392232b1fff9877f91",
+      "time": "2026-12-03T00:49:17.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.581Z"
+    },
+    {
+      "blind_id": 64,
+      "id": "mammoth",
+      "name": "Mammoth Hot Springs",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=696F20E1-F421-B232-FE72D6D85B157422",
+      "sha256": "e1426b51afa414c73f4cd5eff86dd2729961f6b004bde14cb00305c25ac06499",
+      "time": "2026-12-03T00:50:20.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.633Z"
+    },
+    {
+      "blind_id": 65,
+      "id": "caltrans-d11-c093sb805divisionstreetonramp",
+      "name": "(C093) SB 805 : Division Street (on ramp)",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d11/c093sb805divisionstreetonramp.htm",
+      "sha256": "7dcaf8de794ff4345020bd03f968bed51aa476590e2f1956a74d80ff5e6cd9db",
+      "time": "2026-12-03T00:48:21.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.313Z"
+    },
+    {
+      "blind_id": 66,
+      "id": "caltrans-d8-sr91184eastofthirdstreet",
+      "name": "SR-91 : (184) East of Third Street",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d8/sr91184eastofthirdstreet.htm",
+      "sha256": "1c3c1a177d96c20772941dbcb842c081ea29f91b17ded1a50c47ee95f7fa2239",
+      "time": "2026-12-03T00:47:52.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.756Z"
+    },
+    {
+      "blind_id": 67,
+      "id": "yc-yosemite-falls",
+      "name": "Yosemite Falls",
+      "provider": "Yosemite Conservancy",
+      "liveUrl": "https://yosemite.org/webcams/yosemite-falls/",
+      "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034",
+      "time": "2026-12-03T00:49:17.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.052Z"
+    },
+    {
+      "blind_id": 68,
+      "id": "hk-tds90037",
+      "name": "Tuen Mun Road near Tuen Mun Road Bus-Bus Interchange - Westbound (2)",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-tds90037",
+      "sha256": "da5b97c995e7512756a22a8969a308da58ccf20358c310f0afcf3ef4266f249a",
+      "time": "2026-12-03T00:48:26.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.159Z"
+    },
+    {
+      "blind_id": 69,
+      "id": "paradise",
+      "name": "Paradise Mountain",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B46307-1DD8-B71B-0B72918A4B2EB790",
+      "sha256": "7c2a6aed9270e2bfd6216ff2f40aa4decbcf2b4e18abbbd0a5ea70f5fc87425d",
+      "time": "2026-12-03T00:50:01.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:32.276Z"
+    },
+    {
+      "blind_id": 70,
+      "id": "fi-c0852503",
+      "name": "vt6 Juuka Ahmovaara · view 03",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c0852503",
+      "sha256": "44994c6dcd37c512e3b3633affdb16543ac0c6ff1061aad37daa61d2892f6793",
+      "time": "2026-12-03T00:43:58.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.506Z"
+    },
+    {
+      "blind_id": 71,
+      "id": "caltrans-d8-sr60491atnasonst",
+      "name": "SR 60 (491) at Nason St.",
+      "provider": "Caltrans",
+      "liveUrl": "/watch/caltrans-d8-sr60491atnasonst",
+      "sha256": "fea362d0dd19b05f8076447b5e1d0420527e8038e9dc28a79a3541cc7e1280af",
+      "time": "2026-12-03T00:47:10.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.037Z"
+    },
+    {
+      "blind_id": 72,
+      "id": "bc-260",
+      "name": "Hwy 11 at Farmer Road - S",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-260",
+      "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1",
+      "time": "2026-12-03T00:49:53.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.733Z"
+    },
+    {
+      "blind_id": 73,
+      "id": "tfl-00001-09053",
+      "name": "A406/Golders Grn Rd",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-09053",
+      "sha256": "cf9bf381e0b350b7e6449feaebb477badbc35ab69194a05d3653cff3d439e29e",
+      "time": "2026-12-03T00:46:46.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.327Z"
+    },
+    {
+      "blind_id": 74,
+      "id": "hk-aid09112",
+      "name": "Shing Mun Tunnel Road near Mei Tin Road - Eastbound",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-aid09112",
+      "sha256": "18274fad9163f426a3f0e941a59a39d744162fa4fc83e88b033868459e3225df",
+      "time": "2026-12-03T00:48:24.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.113Z"
+    },
+    {
+      "blind_id": 75,
+      "id": "sg-4712",
+      "name": "Tuas traffic view 4712",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-4712",
+      "sha256": "928cdc4b1c7693f8a1cc54fe77493597e64cdce7905feb0c792a691babb1dd70",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.228Z"
+    },
+    {
+      "blind_id": 76,
+      "id": "fi-c0255102",
+      "name": "vt8 Laitila Palttila · view 2",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c0255102",
+      "sha256": "4c1fc6ddd2ba39c096c1fc48f0f8bca163140a0e628d0d3e178a04c389c93eec",
+      "time": "2026-12-03T00:46:22.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.016Z"
+    },
+    {
+      "blind_id": 77,
+      "id": "bc-444",
+      "name": "Hwy 99 at 8 Avenue - S",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-444",
+      "sha256": "1d0c14984fa0b51988f7f133783af6f2b0378474236bcee287d57c8f98270a2c",
+      "time": "2026-12-03T00:37:07.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.521Z"
+    },
+    {
+      "blind_id": 78,
+      "id": "sg-4703",
+      "name": "Tuas traffic view 4703",
+      "provider": "Singapore LTA",
+      "liveUrl": "/watch/sg-4703",
+      "sha256": "ab2a7d1472dbe7e6b17a45723d128f38cf08cd60d280c081fc5d3ab858302a93",
+      "time": "2026-12-03T00:46:18.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.775Z"
+    },
+    {
+      "blind_id": 79,
+      "id": "hk-tdscprps10002",
+      "name": "Castle Peak Rd-Ping Shan near Fui Sha Wai - Eastbound",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-tdscprps10002",
+      "sha256": "ad9368ddbaf94b92bfc4127808abd59461355af9d87c83dd0eeaa0199645f985",
+      "time": "2026-12-03T00:46:26.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.034Z"
+    },
+    {
+      "blind_id": 80,
+      "id": "es-187251",
+      "name": "A-3 km 335.1",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-187251",
+      "sha256": "ec2bc4eac10ea89da24403c651f369541584bf11bd39abb5ef950bbfe636bd86",
+      "time": "2026-12-03T00:41:06.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.892Z"
+    },
+    {
+      "blind_id": 81,
+      "id": "longmire",
+      "name": "Longmire",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B46445-1DD8-B71B-0BB0376A8482E275",
+      "sha256": "8eff500a3c9be3f35aa8aafb46e82bfb1d1ac507852bb5443cc6b82d93768b29",
+      "time": "2026-12-03T00:50:03.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.831Z"
+    },
+    {
+      "blind_id": 82,
+      "id": "no-1429022_1",
+      "name": "Oppljostunnelen vest skred to Stryn",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-1429022_1",
+      "sha256": "2a7c3336e6c125d437d46ba4bfbffe485a8df875bde4d6aa169830c0d91f9d2b",
+      "time": "2026-12-03T00:49:22.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:35.013Z"
+    },
+    {
+      "blind_id": 83,
+      "id": "bc-2",
+      "name": "Coquihalla Great Bear Snowshed - N",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-2",
+      "sha256": "ad65109dbe1c77bfcd097f51ed311a54b54350cbeb9dbfe824645ea10bfb59c3",
+      "time": "2026-12-03T00:46:16.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.537Z"
+    },
+    {
+      "blind_id": 84,
+      "id": "tfl-00001-02145",
+      "name": "High Street/Rick Roberts Way",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-02145",
+      "sha256": "bd9edd51ab2f6cf5050e67faa23e8cb8e7670b06fda42666d2833836bba548b1",
+      "time": "2026-12-03T00:38:11.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.952Z"
+    },
+    {
+      "blind_id": 85,
+      "id": "no-1229010_1",
+      "name": "Bjørgeveien to Laksevåg",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-1229010_1",
+      "sha256": "d874ab283b91c972968a4c1e948f9fceba0a917fc3cd005c2566c627a74d54f6",
+      "time": "2026-12-03T00:50:30.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.660Z"
+    },
+    {
+      "blind_id": 86,
+      "id": "bc-708",
+      "name": "Hwy 10 at 192 Street - N",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-708",
+      "sha256": "58b1837f05e0156990268f0aa21e08e92ef6094ca55a238c3af55a010b47861b",
+      "time": "2026-12-03T00:42:27.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.852Z"
+    },
+    {
+      "blind_id": 87,
+      "id": "bc-545",
+      "name": "Nanoose Bay - N",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-545",
+      "sha256": "7b51c27a26fece03cdb75c390bab5f8656044e96370c7b26f8c1f807e0fe88ce",
+      "time": "2026-12-03T00:39:05.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.924Z"
+    },
+    {
+      "blind_id": 88,
+      "id": "fi-c1264301",
+      "name": "st843 Suomussalmi Juntusranta · view 1",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c1264301",
+      "sha256": "e7386d3575191f48e6b9203bb0e45b40e0cfa15c8488934093ee63e85abc6b91",
+      "time": "2026-12-03T00:46:57.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:38.702Z"
+    },
+    {
+      "blind_id": 89,
+      "id": "es-214",
+      "name": "A-7 km 1010.5",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-214",
+      "sha256": "d4725f8e604c22bb698ca02f855bbe1c25846da09e662005667bdcd8b1175adf",
+      "time": "2026-12-03T00:40:12.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.884Z"
+    },
+    {
+      "blind_id": 90,
+      "id": "fi-c1051409",
+      "name": "vt3 Kurikka Tuiskula · road surface",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c1051409",
+      "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1",
+      "time": "2026-12-03T00:49:03.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.976Z"
+    },
+    {
+      "blind_id": 91,
+      "id": "yc-half-dome",
+      "name": "Half Dome",
+      "provider": "Yosemite Conservancy",
+      "liveUrl": "https://yosemite.org/webcams/half-dome/",
+      "sha256": "be8d5d42b45dec49e47854de87aeb8c1b3267ef397678c04b9d8d0547deec620",
+      "time": "2026-12-03T00:49:39.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.377Z"
+    },
+    {
+      "blind_id": 92,
+      "id": "is-dettifoss_3",
+      "name": "Dettifoss séð til suðurs",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-dettifoss_3",
+      "sha256": "8e27ec7b40dc849595acb426ae5db160a78391f5626b7c14ad764d96b8552bb8",
+      "time": "2026-12-03T00:46:12.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.981Z"
+    },
+    {
+      "blind_id": 93,
+      "id": "no-0629006_1",
+      "name": "Nesbyen to Flå",
+      "provider": "Statens vegvesen",
+      "liveUrl": "/watch/no-0629006_1",
+      "sha256": "c97b0750b9c6afeb4de6cc7716d886e6a68145b9e4dc230ee27ceb5acddb3c09",
+      "time": "2026-12-03T00:49:40.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:35.390Z"
+    },
+    {
+      "blind_id": 94,
+      "id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+      "name": "Merced River at Happy Isles Bridge Yosemite",
+      "provider": "U.S. Geological Survey",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B46521-1DD8-B71B-0BB6424139EC91BE",
+      "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d",
+      "time": "2026-12-03T00:45:15.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:31.677Z"
+    },
+    {
+      "blind_id": 95,
+      "id": "electric-peak",
+      "name": "Electric Peak",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B468AB-1DD8-B71B-0BE84D8E8E0F1112",
+      "sha256": "e56130a4eaaca092c943aa98992214f28be8481cf00627164bb0d32454ead522",
+      "time": "2026-12-03T00:47:05.000Z",
+      "clock": "captured",
+      "fetchedAt": "2026-12-03T00:50:33.284Z"
+    },
+    {
+      "blind_id": 96,
+      "id": "es-937",
+      "name": "M-45 km 33.8",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-937",
+      "sha256": "f42d5f13099bdbae4b9853047ea6ffeae1fb2c70174511ea0e8bd0ee5c04bcb0",
+      "time": "2026-12-03T00:44:39.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.286Z"
+    },
+    {
+      "blind_id": 97,
+      "id": "nps-9dfc6a5a",
+      "name": "Kohm Yah-mah-nee Visitor Center Webcam",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=9DFC6A5A-04A9-4982-806C-26C2B9FEC6D4",
+      "sha256": "1669593b46f338a52aeb1f41336f5bf6921f5a0f8445c71266f1a43264cf8990",
+      "time": "2026-12-03T00:49:45.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.517Z"
+    },
+    {
+      "blind_id": 98,
+      "id": "tfl-00001-09402",
+      "name": "Montfichet Rd/Westfield Ave/Car Park B",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-09402",
+      "sha256": "5b9e1de27739085a90bd7e6661574e15f03c2c8f70a8f29b3283528ca1b2b07b",
+      "time": "2026-12-03T00:47:04.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.507Z"
+    },
+    {
+      "blind_id": 99,
+      "id": "is-siglufjardarvegur_2",
+      "name": "Siglufjarðarvegur séð niður á veg",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-siglufjardarvegur_2",
+      "sha256": "d08d4b3d2e2c001b1aa8dcc783e6b9485ad27b00c6deae7783fa10bc7d2702ca",
+      "time": "2026-12-03T00:50:09.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.937Z"
+    },
+    {
+      "blind_id": 100,
+      "id": "tfl-00001-09742",
+      "name": "Watford Way/Great North Way",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-09742",
+      "sha256": "5487debde98a4dc1e303efbe24e7fac96055d9d0d5cafb12c50a2f2c309a37de",
+      "time": "2026-12-03T00:46:50.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:34.158Z"
+    },
+    {
+      "blind_id": 101,
+      "id": "nps-422dd5d2",
+      "name": "McKittrick Canyon View",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=422DD5D2-9580-4AA5-8140-B98006F693D3",
+      "sha256": "27f3679385feedbd8e4f2d271fcc3bd03acea1483e572d9a0a09663365c0b9c2",
+      "time": "2026-12-03T00:50:37.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.943Z"
+    },
+    {
+      "blind_id": 102,
+      "id": "fi-c0251503",
+      "name": "vt10 Marttila · view 03",
+      "provider": "Fintraffic",
+      "liveUrl": "/watch/fi-c0251503",
+      "sha256": "cb08f846bfbfdbb31bbc006954ee72f4c2b4555fe857a966f2f86cfdf4496563",
+      "time": "2026-12-03T00:50:03.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:36.118Z"
+    },
+    {
+      "blind_id": 103,
+      "id": "bc-702",
+      "name": "Smithers - E",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-702",
+      "sha256": "91c7db7105c99237ebd8be432302a677b4a53048aa961b50308fe2ac6698af5d",
+      "time": "2026-12-03T00:47:53.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.633Z"
+    },
+    {
+      "blind_id": 104,
+      "id": "caltrans-d12-sr91168euclidavenue",
+      "name": "SR-91 : (168) Euclid Avenue",
+      "provider": "Caltrans",
+      "liveUrl": "https://cwwp2.dot.ca.gov/vm/loc/d12/sr91168euclidavenue.htm",
+      "sha256": "69f49f9303c0f2aa8ea39d22266a75ce0e6ae9353c89680ed918df82b3bf1c00",
+      "time": "2026-12-03T00:48:52.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.404Z"
+    },
+    {
+      "blind_id": 105,
+      "id": "tfl-00001-09403",
+      "name": "Montfichet Rd/Hitchcock Lane/Car Park C",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-09403",
+      "sha256": "38a9cb9aefabcb05b46e6acad5b8ef92c00740f03111998bbfde624ae3b50505",
+      "time": "2026-12-03T00:46:47.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.877Z"
+    },
+    {
+      "blind_id": 106,
+      "id": "tfl-00001-04344",
+      "name": "Queens Road/Woods Road",
+      "provider": "Transport for London",
+      "liveUrl": "/watch/tfl-00001-04344",
+      "sha256": "fae7c763b481e791617b67d25f3bff036d15599851135e0f4bf7ba58d612b495",
+      "time": "2026-12-03T00:46:03.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.782Z"
+    },
+    {
+      "blind_id": 107,
+      "id": "is-faskrudsfjgong_3",
+      "name": "Fáskrúðsfjarðargöng til suðurs",
+      "provider": "Vegagerðin",
+      "liveUrl": "/watch/is-faskrudsfjgong_3",
+      "sha256": "9cbbacc1b25fb84348e9161c46d4945fd6f3f3f6af1fc8eb8788a7300ff84b2e",
+      "time": "2026-12-03T00:50:13.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:32.564Z"
+    },
+    {
+      "blind_id": 108,
+      "id": "hk-k502f",
+      "name": "Waterloo Road/Cornwall Street",
+      "provider": "Hong Kong Transport Department",
+      "liveUrl": "/watch/hk-k502f",
+      "sha256": "00c6da829410cee2e60ad659ab5e20fc4808c3fb1448a783772e20121ca06043",
+      "time": "2026-12-03T00:48:55.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.397Z"
+    },
+    {
+      "blind_id": 109,
+      "id": "es-540",
+      "name": "A-7 km 749.845",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-540",
+      "sha256": "e6976015c2a8f5f0d448f323398044f39747a3161e62928b148645fe3d429069",
+      "time": "2026-12-03T00:40:57.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:37.678Z"
+    },
+    {
+      "blind_id": 110,
+      "id": "es-175603",
+      "name": "A-44 km 115.5",
+      "provider": "Dirección General de Tráfico",
+      "liveUrl": "/watch/es-175603",
+      "sha256": "8f6d5fed84c9472a362cac9d6d29848f4d5bf5114ffa344ecfa3d127c84af879",
+      "time": "2026-12-03T00:46:03.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:35.635Z"
+    },
+    {
+      "blind_id": 111,
+      "id": "bc-396",
+      "name": "Mill Bay - S",
+      "provider": "DriveBC",
+      "liveUrl": "/watch/bc-396",
+      "sha256": "e3f40a90e21a49945396ef25080f8b5b358e904946f009d708b00420a3271276",
+      "time": "2026-12-03T00:43:43.000Z",
+      "clock": "published",
+      "fetchedAt": "2026-12-03T00:50:33.178Z"
+    }
+  ],
+  "rows": [
+    {
+      "key": "fog-yosemite",
+      "question": "Where can I see fog hiding a granite cliff in Yosemite?",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "yc-half-dome",
+        "yc-yosemite-falls",
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+        "yc-el-capitan"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "yc-half-dome",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.03,
+        "p95": 0.041
+      },
+      "client_comparison_ms": 2923,
+      "service_receipt": {
+        "id": "incarta:6ab2261b-86f3-45ea-b324-b7728f097908",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfa1cd84941537e6499d",
+        "status": "completed",
+        "observation": {
+          "evidence": "Half Dome · Yosemite National Park, California shows a large granite cliff on the left and low fog partially covering distant granite cliffs in the center and right, with no major obstruction. Unlike Yosemite Falls, where trees obscure much of the view, its wide framing and contrast make both the fog and the cliff clearly visible.",
+          "runner_up": "B",
+          "selected": "A"
+        },
+        "input_sha256": "ceca08f8364347ce4c0e8ba5a3606aca7d521e2396fdc78c47b9663fd46f6901",
+        "input_bytes": 407844,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 8677,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 592,
+          "output_tokens_details": {
+            "reasoning_tokens": 502
+          },
+          "total_tokens": 9269
+        },
+        "estimated_cost_microdollars": 1164,
+        "latency_ms": 2106
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "yc-half-dome",
+          "sha256": "be8d5d42b45dec49e47854de87aeb8c1b3267ef397678c04b9d8d0547deec620"
+        },
+        {
+          "id": "B",
+          "camera_id": "yc-yosemite-falls",
+          "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034"
+        },
+        {
+          "id": "C",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        },
+        {
+          "id": "D",
+          "camera_id": "yc-el-capitan",
+          "sha256": "e4fb557b95f7cf71b186c4ed4bf0bd67597e65c7edc6dc096dc98e850b276b17"
+        }
+      ]
+    },
+    {
+      "key": "red-bus",
+      "question": "Which street camera shows a recognizable red double-decker bus?",
+      "mode": "directory",
+      "target_visible": false,
+      "candidate_ids": [
+        "bc-708",
+        "hk-k502f",
+        "tfl-00001-02145",
+        "hk-tds90037",
+        "caltrans-d8-sr91184eastofthirdstreet",
+        "caltrans-d11-c093sb805divisionstreetonramp",
+        "bc-702",
+        "east-entrance"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.324,
+        "p95": 0.521
+      },
+      "client_comparison_ms": 4921,
+      "service_receipt": {
+        "id": "incarta:7293eab3-5fc3-4bfa-a40a-e907b147ebad",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfafe475b2b9259d421c",
+        "status": "completed",
+        "observation": {
+          "evidence": "No camera frame visibly shows a recognizable red double-decker bus. The Tuen Mun Road camera shows only a partially cropped bus with a light roof and yellow-red side markings, not a recognizable red double-decker.",
+          "runner_up": "D",
+          "selected": null
+        },
+        "input_sha256": "42c60b1e334ddc3401cd5e00709627fb4f6a3137131a68fc04173a530384a3bd",
+        "input_bytes": 352932,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 2996,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 1033,
+          "output_tokens_details": {
+            "reasoning_tokens": 964
+          },
+          "total_tokens": 4029
+        },
+        "estimated_cost_microdollars": 817,
+        "latency_ms": 4243
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "bc-708",
+          "sha256": "58b1837f05e0156990268f0aa21e08e92ef6094ca55a238c3af55a010b47861b"
+        },
+        {
+          "id": "B",
+          "camera_id": "hk-k502f",
+          "sha256": "00c6da829410cee2e60ad659ab5e20fc4808c3fb1448a783772e20121ca06043"
+        },
+        {
+          "id": "C",
+          "camera_id": "tfl-00001-02145",
+          "sha256": "bd9edd51ab2f6cf5050e67faa23e8cb8e7670b06fda42666d2833836bba548b1"
+        },
+        {
+          "id": "D",
+          "camera_id": "hk-tds90037",
+          "sha256": "da5b97c995e7512756a22a8969a308da58ccf20358c310f0afcf3ef4266f249a"
+        },
+        {
+          "id": "E",
+          "camera_id": "caltrans-d8-sr91184eastofthirdstreet",
+          "sha256": "1c3c1a177d96c20772941dbcb842c081ea29f91b17ded1a50c47ee95f7fa2239"
+        },
+        {
+          "id": "F",
+          "camera_id": "caltrans-d11-c093sb805divisionstreetonramp",
+          "sha256": "7dcaf8de794ff4345020bd03f968bed51aa476590e2f1956a74d80ff5e6cd9db"
+        },
+        {
+          "id": "G",
+          "camera_id": "bc-702",
+          "sha256": "91c7db7105c99237ebd8be432302a677b4a53048aa961b50308fe2ac6698af5d"
+        },
+        {
+          "id": "H",
+          "camera_id": "east-entrance",
+          "sha256": "4ce035f6e4e27d925a0630c65c7a58c6ecd811b15a79cd5f432ef5e86a67cc21"
+        }
+      ]
+    },
+    {
+      "key": "bridge-ca",
+      "question": "Show me the cables or towers of a suspension bridge in California.",
+      "mode": "directory",
+      "target_visible": false,
+      "candidate_ids": [
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+        "caltrans-d12-i5233valleroadonsanjuancreek",
+        "nps-9dfc6a5a",
+        "caltrans-d8-i15609wildwashrd",
+        "yc-yosemite-falls",
+        "caltrans-d8-sr91184eastofthirdstreet",
+        "caltrans-d11-c128sr67justnorthofsr52",
+        "caltrans-d5-sr1sr68east"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.066,
+        "p95": 0.074
+      },
+      "client_comparison_ms": 3108,
+      "service_receipt": {
+        "id": "incarta:fef9b136-c78e-413e-8893-50aaa73002e1",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb82006536d00bf4c3f",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame visibly shows suspension bridge cables or towers. The Merced River at Happy Isles Bridge Yosemite view shows a river and trees with only a small, partially obscured bridge and no visible cables or towers.",
+          "runner_up": null,
+          "selected": null
+        },
+        "input_sha256": "b2be506a98f9ed0be0ea5f01f2d29a7adef0437ac1b2d4e851aacee7c2047bf7",
+        "input_bytes": 860687,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 6641,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 495,
+          "output_tokens_details": {
+            "reasoning_tokens": 430
+          },
+          "total_tokens": 7136
+        },
+        "estimated_cost_microdollars": 912,
+        "latency_ms": 2483
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        },
+        {
+          "id": "B",
+          "camera_id": "caltrans-d12-i5233valleroadonsanjuancreek",
+          "sha256": "0c58618db458060982f6ba2399bc2b1c4c9171c77fe2c2c5092184806843f1ae"
+        },
+        {
+          "id": "C",
+          "camera_id": "nps-9dfc6a5a",
+          "sha256": "1669593b46f338a52aeb1f41336f5bf6921f5a0f8445c71266f1a43264cf8990"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d8-i15609wildwashrd",
+          "sha256": "ad9c851b8f62a93ff3425f2d95e45fa865624516e8ba66d494c89479ba74e2c4"
+        },
+        {
+          "id": "E",
+          "camera_id": "yc-yosemite-falls",
+          "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034"
+        },
+        {
+          "id": "F",
+          "camera_id": "caltrans-d8-sr91184eastofthirdstreet",
+          "sha256": "1c3c1a177d96c20772941dbcb842c081ea29f91b17ded1a50c47ee95f7fa2239"
+        },
+        {
+          "id": "G",
+          "camera_id": "caltrans-d11-c128sr67justnorthofsr52",
+          "sha256": "85e5658f18762e133d74bce150c924de226dbc2e2d275c392232b1fff9877f91"
+        },
+        {
+          "id": "H",
+          "camera_id": "caltrans-d5-sr1sr68east",
+          "sha256": "1390d55a5fdf9e9aaf42cbfaf28cfed1672725dd36c7ca2615f4348be84afecc"
+        }
+      ]
+    },
+    {
+      "key": "tunnel",
+      "question": "Find a road leading into a tunnel mouth.",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "hk-aid09112",
+        "hk-aid07231",
+        "bc-260",
+        "caltrans-d12-i5233valleroadonsanjuancreek",
+        "fi-c1051409",
+        "tfl-00001-04344",
+        "hk-h222f",
+        "west-entrance"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": false,
+      "router_ms": {
+        "n": 50,
+        "median": 0.247,
+        "p95": 0.344
+      },
+      "client_comparison_ms": 3696,
+      "service_receipt": {
+        "id": "incarta:21b44c15-ce39-4296-8bcb-c2c70341259e",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfc169133a2f33ea4d2a",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame visibly shows a tunnel mouth at the end of a road. The tunnel-road named cameras show only open roads with barriers and sound walls, without a visible entrance.",
+          "runner_up": null,
+          "selected": null
+        },
+        "input_sha256": "1da43ecb81d321f49d5e8e9395dcb11e16faf7130177bd7fa0723707bfad49db",
+        "input_bytes": 835860,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 5321,
+          "input_tokens_details": {
+            "cached_tokens": 137
+          },
+          "output_tokens": 423,
+          "output_tokens_details": {
+            "reasoning_tokens": 367
+          },
+          "total_tokens": 5744
+        },
+        "estimated_cost_microdollars": 731,
+        "latency_ms": 3219
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "hk-aid09112",
+          "sha256": "18274fad9163f426a3f0e941a59a39d744162fa4fc83e88b033868459e3225df"
+        },
+        {
+          "id": "B",
+          "camera_id": "hk-aid07231",
+          "sha256": "38e2b864c0c90a10c01196030891ae2da6b1f3e1b4c64c88bab158c54876f126"
+        },
+        {
+          "id": "C",
+          "camera_id": "bc-260",
+          "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d12-i5233valleroadonsanjuancreek",
+          "sha256": "0c58618db458060982f6ba2399bc2b1c4c9171c77fe2c2c5092184806843f1ae"
+        },
+        {
+          "id": "E",
+          "camera_id": "fi-c1051409",
+          "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1"
+        },
+        {
+          "id": "F",
+          "camera_id": "tfl-00001-04344",
+          "sha256": "fae7c763b481e791617b67d25f3bff036d15599851135e0f4bf7ba58d612b495"
+        },
+        {
+          "id": "G",
+          "camera_id": "hk-h222f",
+          "sha256": "be02dc02a1e98675d86dd141af70ddc55fb2acebcb3e09155f2382660b78fa79"
+        },
+        {
+          "id": "H",
+          "camera_id": "west-entrance",
+          "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6"
+        }
+      ]
+    },
+    {
+      "key": "snow-road",
+      "question": "Show me a road where snow covers most of the driving surface.",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "fi-c1051409",
+        "west-entrance",
+        "fi-c1457902",
+        "caltrans-d3-hwy80atdonnersummit",
+        "fi-c1452201",
+        "fi-c0255102",
+        "tatoosh",
+        "bc-260"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "fi-c1452201",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.387,
+        "p95": 0.463
+      },
+      "client_comparison_ms": 3448,
+      "service_receipt": {
+        "id": "incarta:d923c289-9745-49e5-a15f-ba79fb9458ae",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb5c17f64a880bb4e25",
+        "status": "completed",
+        "observation": {
+          "evidence": "kt92 Utsjoki Kaamasmukka · view 1 · Utsjoki, Finland shows the driving surface covered across its full width by bright snow with visible track marks. The nearest alternative shows snow only partly or beside the road, not covering most of the driving surface.",
+          "runner_up": "C",
+          "selected": "E"
+        },
+        "input_sha256": "f9d29df3de14bc8efa9345929ae7353087853556a5f57b1b2a63b26b7235522e",
+        "input_bytes": 3517046,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 11099,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 426,
+          "output_tokens_details": {
+            "reasoning_tokens": 347
+          },
+          "total_tokens": 11525
+        },
+        "estimated_cost_microdollars": 1323,
+        "latency_ms": 2632
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "fi-c1051409",
+          "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1"
+        },
+        {
+          "id": "B",
+          "camera_id": "west-entrance",
+          "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6"
+        },
+        {
+          "id": "C",
+          "camera_id": "fi-c1457902",
+          "sha256": "9d4245979fa4f0dd2a9c24cc2f33ab414266d524c5661c3d7d1d0e30d032626f"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d3-hwy80atdonnersummit",
+          "sha256": "655e4a2e48b624bcf81893faea0c5a186c52efa0f47f72816c5bbb0856d89dd0"
+        },
+        {
+          "id": "E",
+          "camera_id": "fi-c1452201",
+          "sha256": "bce94e6958905da9adb94a1aa242dc9335d069584d912f80c875bddbdd5ed0b9"
+        },
+        {
+          "id": "F",
+          "camera_id": "fi-c0255102",
+          "sha256": "4c1fc6ddd2ba39c096c1fc48f0f8bca163140a0e628d0d3e178a04c389c93eec"
+        },
+        {
+          "id": "G",
+          "camera_id": "tatoosh",
+          "sha256": "3c6ea522aa241a31e50f4e61be54c85beceddd203978d45e6ace970d2129c11f"
+        },
+        {
+          "id": "H",
+          "camera_id": "bc-260",
+          "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1"
+        }
+      ]
+    },
+    {
+      "key": "queued-cars",
+      "question": "Where can I see a long queue of cars in the same lane?",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "tfl-00001-09403",
+        "hk-tdscprps10002",
+        "west-entrance",
+        "hk-aid08208",
+        "caltrans-d12-i546losalisos",
+        "fi-c1051101",
+        "bc-2",
+        "tfl-00001-09053"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "caltrans-d12-i546losalisos",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.392,
+        "p95": 0.545
+      },
+      "client_comparison_ms": 3950,
+      "service_receipt": {
+        "id": "incarta:9a5bf160-01d3-47d3-97b2-eda9cc77c67f",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb96d73f7521baf4683",
+        "status": "completed",
+        "observation": {
+          "evidence": "I-5 : (46) Los Alisos · Laguna Hills, California, United States shows many cars closely spaced in a continuous line along each lane across the wide multi-lane highway. Other frames show empty roads or only one or two isolated vehicles, so this is the only view with a long line of cars in the same lane.",
+          "runner_up": "G",
+          "selected": "E"
+        },
+        "input_sha256": "fc6b90e23fb04cea7c0c5a0616d0cc96a791852743a4526bafa804bf1d004133",
+        "input_bytes": 739546,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 5345,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 861,
+          "output_tokens_details": {
+            "reasoning_tokens": 767
+          },
+          "total_tokens": 6206
+        },
+        "estimated_cost_microdollars": 965,
+        "latency_ms": 3497
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "tfl-00001-09403",
+          "sha256": "38a9cb9aefabcb05b46e6acad5b8ef92c00740f03111998bbfde624ae3b50505"
+        },
+        {
+          "id": "B",
+          "camera_id": "hk-tdscprps10002",
+          "sha256": "ad9368ddbaf94b92bfc4127808abd59461355af9d87c83dd0eeaa0199645f985"
+        },
+        {
+          "id": "C",
+          "camera_id": "west-entrance",
+          "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6"
+        },
+        {
+          "id": "D",
+          "camera_id": "hk-aid08208",
+          "sha256": "a6cc5fde0092e911e12958faa1674db30ac3e0c82881b5be90f82758a4042159"
+        },
+        {
+          "id": "E",
+          "camera_id": "caltrans-d12-i546losalisos",
+          "sha256": "6b64fc63e22206b368a9e087f68cba94d43868e50d9bf08c6f68c491826eabe9"
+        },
+        {
+          "id": "F",
+          "camera_id": "fi-c1051101",
+          "sha256": "90187e0835e00c6fe9968c8f3f2c3a1afc5c33a87207dcd32a5946ef0cecaa7f"
+        },
+        {
+          "id": "G",
+          "camera_id": "bc-2",
+          "sha256": "ad65109dbe1c77bfcd097f51ed311a54b54350cbeb9dbfe824645ea10bfb59c3"
+        },
+        {
+          "id": "H",
+          "camera_id": "tfl-00001-09053",
+          "sha256": "cf9bf381e0b350b7e6449feaebb477badbc35ab69194a05d3653cff3d439e29e"
+        }
+      ]
+    },
+    {
+      "key": "river",
+      "question": "Show me a river with an open stretch of water and a visible bank.",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+        "usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+        "yc-yosemite-falls",
+        "east-entrance",
+        "bc-260",
+        "no-0529001_1",
+        "es-540",
+        "is-refasveit_1"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.374,
+        "p95": 0.444
+      },
+      "client_comparison_ms": 2910,
+      "service_receipt": {
+        "id": "incarta:a15ffc13-b296-4290-b529-8b8c1c145c60",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfbccfd9196986f8434e",
+        "status": "completed",
+        "observation": {
+          "evidence": "Merced River at Happy Isles Bridge Yosemite shows an open stretch of water in the center with a rocky bank clearly visible along it. That wide, sunlit water and bank contrast separates it from the dark under-bridge water with no visible bank.",
+          "runner_up": "B",
+          "selected": "A"
+        },
+        "input_sha256": "b054bf496677b849689b23094a16d1865703ac7dd5adc393bf9b9fd02727449b",
+        "input_bytes": 693740,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 7653,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 413,
+          "output_tokens_details": {
+            "reasoning_tokens": 341
+          },
+          "total_tokens": 8066
+        },
+        "estimated_cost_microdollars": 972,
+        "latency_ms": 2341
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        },
+        {
+          "id": "B",
+          "camera_id": "usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+          "sha256": "e20e5cf0a5fc746b3fb5662636ca9a2d21f109dd8f4f14d6f5bfcd071a518625"
+        },
+        {
+          "id": "C",
+          "camera_id": "yc-yosemite-falls",
+          "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034"
+        },
+        {
+          "id": "D",
+          "camera_id": "east-entrance",
+          "sha256": "4ce035f6e4e27d925a0630c65c7a58c6ecd811b15a79cd5f432ef5e86a67cc21"
+        },
+        {
+          "id": "E",
+          "camera_id": "bc-260",
+          "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1"
+        },
+        {
+          "id": "F",
+          "camera_id": "no-0529001_1",
+          "sha256": "83dc26f2dd6cadb2515298af8d7b7eb5093e189107f6bc2071bd757acb9b1461"
+        },
+        {
+          "id": "G",
+          "camera_id": "es-540",
+          "sha256": "e6976015c2a8f5f0d448f323398044f39747a3161e62928b148645fe3d429069"
+        },
+        {
+          "id": "H",
+          "camera_id": "is-refasveit_1",
+          "sha256": "ec81eab6e496f647d289d9deb7c98bab465a021cdf8db91fbe20717914564492"
+        }
+      ]
+    },
+    {
+      "key": "equipment",
+      "question": "Where can I see a large construction crane above a road?",
+      "mode": "directory",
+      "target_visible": false,
+      "candidate_ids": [
+        "caltrans-d12-i5233valleroadonsanjuancreek",
+        "bc-260",
+        "fi-c1051409",
+        "tfl-00001-04344",
+        "hk-tds91006",
+        "hk-aid07215",
+        "hk-tds90037",
+        "west-entrance"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.229,
+        "p95": 0.269
+      },
+      "client_comparison_ms": 2726,
+      "service_receipt": {
+        "id": "incarta:b80f2736-ae73-438c-8b4d-98b7f5cba9f3",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bf9eee729899f850444a",
+        "status": "completed",
+        "observation": {
+          "evidence": "No supplied frame visibly shows a large construction crane above a road; the clearest views show only highway traffic, road surface, and surrounding landscape without a crane.",
+          "runner_up": null,
+          "selected": null
+        },
+        "input_sha256": "01a1288be8b8e9e710939b3a4c109a9747d251e1a386b810de42c1442b8e4ff5",
+        "input_bytes": 802774,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 5336,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 388,
+          "output_tokens_details": {
+            "reasoning_tokens": 334
+          },
+          "total_tokens": 5724
+        },
+        "estimated_cost_microdollars": 728,
+        "latency_ms": 2110
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "caltrans-d12-i5233valleroadonsanjuancreek",
+          "sha256": "0c58618db458060982f6ba2399bc2b1c4c9171c77fe2c2c5092184806843f1ae"
+        },
+        {
+          "id": "B",
+          "camera_id": "bc-260",
+          "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1"
+        },
+        {
+          "id": "C",
+          "camera_id": "fi-c1051409",
+          "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1"
+        },
+        {
+          "id": "D",
+          "camera_id": "tfl-00001-04344",
+          "sha256": "fae7c763b481e791617b67d25f3bff036d15599851135e0f4bf7ba58d612b495"
+        },
+        {
+          "id": "E",
+          "camera_id": "hk-tds91006",
+          "sha256": "b3ecf80a1016dc24fb889eefc0fdd4f29bc97076c867cd2e95d836db5ccdb875"
+        },
+        {
+          "id": "F",
+          "camera_id": "hk-aid07215",
+          "sha256": "5bb8197f65d9002141408017a7930bf65d12314737e91859ce47e4e8242accf9"
+        },
+        {
+          "id": "G",
+          "camera_id": "hk-tds90037",
+          "sha256": "da5b97c995e7512756a22a8969a308da58ccf20358c310f0afcf3ef4266f249a"
+        },
+        {
+          "id": "H",
+          "camera_id": "west-entrance",
+          "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6"
+        }
+      ]
+    },
+    {
+      "key": "curve",
+      "question": "Which camera shows a road curving through snow-covered ground?",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "fi-c1051409",
+        "fi-c1051101",
+        "west-entrance",
+        "caltrans-d3-hwy80atdonnersummit",
+        "fi-c0255102",
+        "fi-c0352501",
+        "tatoosh",
+        "bc-260"
+      ],
+      "relevant_candidate": false,
+      "selected_id": "tatoosh",
+      "correct": false,
+      "router_ms": {
+        "n": 50,
+        "median": 0.416,
+        "p95": 0.476
+      },
+      "client_comparison_ms": 3964,
+      "service_receipt": {
+        "id": "incarta:58721ab0-93c6-46be-98ed-eea43b9280c2",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfbd2f67dff4339c47a2",
+        "status": "completed",
+        "observation": {
+          "evidence": "Tatoosh Range · Mount Rainier National Park shows a paved road curving across the bottom foreground beside a continuous snow-covered bank, with snow-covered trees behind it. That broad curving foreground road and snow bank separate it from Hwy 80 at Donner Summit, where the road is mostly straight.",
+          "runner_up": "D",
+          "selected": "G"
+        },
+        "input_sha256": "77a0af91b748c2c2f62c07f54a58bea7d342830707121a00fdd72d5dd10b6a3a",
+        "input_bytes": 3647818,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 11101,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 490,
+          "output_tokens_details": {
+            "reasoning_tokens": 404
+          },
+          "total_tokens": 11591
+        },
+        "estimated_cost_microdollars": 1356,
+        "latency_ms": 3079
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "fi-c1051409",
+          "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1"
+        },
+        {
+          "id": "B",
+          "camera_id": "fi-c1051101",
+          "sha256": "90187e0835e00c6fe9968c8f3f2c3a1afc5c33a87207dcd32a5946ef0cecaa7f"
+        },
+        {
+          "id": "C",
+          "camera_id": "west-entrance",
+          "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d3-hwy80atdonnersummit",
+          "sha256": "655e4a2e48b624bcf81893faea0c5a186c52efa0f47f72816c5bbb0856d89dd0"
+        },
+        {
+          "id": "E",
+          "camera_id": "fi-c0255102",
+          "sha256": "4c1fc6ddd2ba39c096c1fc48f0f8bca163140a0e628d0d3e178a04c389c93eec"
+        },
+        {
+          "id": "F",
+          "camera_id": "fi-c0352501",
+          "sha256": "40238d6b655cfd7fcbf0c8286e5dcdc8246722f29be24643f46e43db8ef46d54"
+        },
+        {
+          "id": "G",
+          "camera_id": "tatoosh",
+          "sha256": "3c6ea522aa241a31e50f4e61be54c85beceddd203978d45e6ace970d2129c11f"
+        },
+        {
+          "id": "H",
+          "camera_id": "bc-260",
+          "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1"
+        }
+      ]
+    },
+    {
+      "key": "stacked",
+      "question": "Can I see one roadway passing above another?",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "west-entrance",
+        "bc-545",
+        "fi-c0251503",
+        "caltrans-d12-i5233valleroadonsanjuancreek",
+        "hk-aid08208",
+        "fi-c0358001",
+        "bc-702",
+        "caltrans-d11-c093sb805divisionstreetonramp"
+      ],
+      "relevant_candidate": false,
+      "selected_id": "caltrans-d12-i5233valleroadonsanjuancreek",
+      "correct": false,
+      "router_ms": {
+        "n": 50,
+        "median": 0.261,
+        "p95": 0.303
+      },
+      "client_comparison_ms": 3569,
+      "service_receipt": {
+        "id": "incarta:52569228-7823-453a-8dbb-e80915a10d4e",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb95e63e2644c544fcc",
+        "status": "completed",
+        "observation": {
+          "evidence": "The I-5 : (233) Valle Road On (San Juan Creek) · San Juan Capistrano, California, United States frame shows a distant bridge structure spanning across and above the multi-lane roadway, with clear daylight contrast separating the two levels. No other frame shows a roadway crossing above another as distinctly.",
+          "runner_up": "A",
+          "selected": "D"
+        },
+        "input_sha256": "709eb1eae899e60fe444cdefdc159459aa9104a761c6f129ea4d3f9678c136c5",
+        "input_bytes": 1180401,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 6689,
+          "input_tokens_details": {
+            "cached_tokens": 137
+          },
+          "output_tokens": 720,
+          "output_tokens_details": {
+            "reasoning_tokens": 635
+          },
+          "total_tokens": 7409
+        },
+        "estimated_cost_microdollars": 1016,
+        "latency_ms": 2971
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "west-entrance",
+          "sha256": "a5b4af42353ca0a5c861d72da9422065e707f40f60b06fa1bb65ebe636a64ec6"
+        },
+        {
+          "id": "B",
+          "camera_id": "bc-545",
+          "sha256": "7b51c27a26fece03cdb75c390bab5f8656044e96370c7b26f8c1f807e0fe88ce"
+        },
+        {
+          "id": "C",
+          "camera_id": "fi-c0251503",
+          "sha256": "cb08f846bfbfdbb31bbc006954ee72f4c2b4555fe857a966f2f86cfdf4496563"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d12-i5233valleroadonsanjuancreek",
+          "sha256": "0c58618db458060982f6ba2399bc2b1c4c9171c77fe2c2c5092184806843f1ae"
+        },
+        {
+          "id": "E",
+          "camera_id": "hk-aid08208",
+          "sha256": "a6cc5fde0092e911e12958faa1674db30ac3e0c82881b5be90f82758a4042159"
+        },
+        {
+          "id": "F",
+          "camera_id": "fi-c0358001",
+          "sha256": "37e491fc86ad2d12c079338fc4f906cccaf1c459b171e2b2267730e40a0028d5"
+        },
+        {
+          "id": "G",
+          "camera_id": "bc-702",
+          "sha256": "91c7db7105c99237ebd8be432302a677b4a53048aa961b50308fe2ac6698af5d"
+        },
+        {
+          "id": "H",
+          "camera_id": "caltrans-d11-c093sb805divisionstreetonramp",
+          "sha256": "7dcaf8de794ff4345020bd03f968bed51aa476590e2f1956a74d80ff5e6cd9db"
+        }
+      ]
+    },
+    {
+      "key": "sail",
+      "question": "Where can I see a boat with its sail raised?",
+      "mode": "directory",
+      "target_visible": false,
+      "candidate_ids": [
+        "bc-396",
+        "nps-d64c5ae8",
+        "bc-545",
+        "no-0629006_1",
+        "tfl-00001-02269",
+        "caltrans-d8-sr91184eastofthirdstreet",
+        "fi-c1051101",
+        "es-1025"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.352,
+        "p95": 0.397
+      },
+      "client_comparison_ms": 3271,
+      "service_receipt": {
+        "id": "incarta:af5f87eb-e87a-4229-ac3d-398e2d40a7b4",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfada21de2fb8d1c4b43",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame visibly shows a boat with its sail raised; the supplied views show roads, a bridge, or dark water without a visible sail.",
+          "runner_up": null,
+          "selected": null
+        },
+        "input_sha256": "56dacbaf6469e5f6bac192656b28e9021cc4b656556b15e767b1c12d3aae39c2",
+        "input_bytes": 905832,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 8522,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 507,
+          "output_tokens_details": {
+            "reasoning_tokens": 454
+          },
+          "total_tokens": 9029
+        },
+        "estimated_cost_microdollars": 1106,
+        "latency_ms": 2394
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "bc-396",
+          "sha256": "e3f40a90e21a49945396ef25080f8b5b358e904946f009d708b00420a3271276"
+        },
+        {
+          "id": "B",
+          "camera_id": "nps-d64c5ae8",
+          "sha256": "f44eb5cb5790a6b3cb6bad3cfab7dbc07504254f1f6ff22df268b606812ef348"
+        },
+        {
+          "id": "C",
+          "camera_id": "bc-545",
+          "sha256": "7b51c27a26fece03cdb75c390bab5f8656044e96370c7b26f8c1f807e0fe88ce"
+        },
+        {
+          "id": "D",
+          "camera_id": "no-0629006_1",
+          "sha256": "c97b0750b9c6afeb4de6cc7716d886e6a68145b9e4dc230ee27ceb5acddb3c09"
+        },
+        {
+          "id": "E",
+          "camera_id": "tfl-00001-02269",
+          "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579"
+        },
+        {
+          "id": "F",
+          "camera_id": "caltrans-d8-sr91184eastofthirdstreet",
+          "sha256": "1c3c1a177d96c20772941dbcb842c081ea29f91b17ded1a50c47ee95f7fa2239"
+        },
+        {
+          "id": "G",
+          "camera_id": "fi-c1051101",
+          "sha256": "90187e0835e00c6fe9968c8f3f2c3a1afc5c33a87207dcd32a5946ef0cecaa7f"
+        },
+        {
+          "id": "H",
+          "camera_id": "es-1025",
+          "sha256": "03ba96c57746101eec8da71ef6fa09dba2decf5f1ae69efb728c136344e31764"
+        }
+      ]
+    },
+    {
+      "key": "london",
+      "question": "Show me a brightly lit street intersection in London after dark.",
+      "mode": "directory",
+      "target_visible": true,
+      "candidate_ids": [
+        "tfl-00001-02145",
+        "tfl-00001-09742",
+        "tfl-00001-09726",
+        "tfl-00001-09403",
+        "tfl-00001-09053",
+        "tfl-00002-00866",
+        "tfl-00001-02269",
+        "tfl-00001-04344"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "tfl-00001-09403",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.04,
+        "p95": 0.043
+      },
+      "client_comparison_ms": 3009,
+      "service_receipt": {
+        "id": "incarta:5127872c-8c41-43ea-9de2-ab3f592253f7",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb2c1a903eae6bd4935",
+        "status": "completed",
+        "observation": {
+          "evidence": "Montfichet Rd/Hitchcock Lane/Car Park C shows a wet intersection with a bus, traffic signals and bright station-area lighting across the frame. Its broad, unobstructed brightness separates it from High Street/Rick Roberts Way, where lighting is mainly distant and dimmer.",
+          "runner_up": "A",
+          "selected": "D"
+        },
+        "input_sha256": "e51673a86c8c38859a91232200bc135ae4555941b881ff939c22af3814b5aac3",
+        "input_bytes": 161398,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 1296,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 738,
+          "output_tokens_details": {
+            "reasoning_tokens": 659
+          },
+          "total_tokens": 2034
+        },
+        "estimated_cost_microdollars": 499,
+        "latency_ms": 2665
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "tfl-00001-02145",
+          "sha256": "bd9edd51ab2f6cf5050e67faa23e8cb8e7670b06fda42666d2833836bba548b1"
+        },
+        {
+          "id": "B",
+          "camera_id": "tfl-00001-09742",
+          "sha256": "5487debde98a4dc1e303efbe24e7fac96055d9d0d5cafb12c50a2f2c309a37de"
+        },
+        {
+          "id": "C",
+          "camera_id": "tfl-00001-09726",
+          "sha256": "e268ee22dda608289bf43fd9019fe2b85febab4e03a075f0acb78c18903aafe0"
+        },
+        {
+          "id": "D",
+          "camera_id": "tfl-00001-09403",
+          "sha256": "38a9cb9aefabcb05b46e6acad5b8ef92c00740f03111998bbfde624ae3b50505"
+        },
+        {
+          "id": "E",
+          "camera_id": "tfl-00001-09053",
+          "sha256": "cf9bf381e0b350b7e6449feaebb477badbc35ab69194a05d3653cff3d439e29e"
+        },
+        {
+          "id": "F",
+          "camera_id": "tfl-00002-00866",
+          "sha256": "9126b73dd0d4e424ea36a8715f4c7c40b7a6b3bb6ce7fa4b73576af76937c5b9"
+        },
+        {
+          "id": "G",
+          "camera_id": "tfl-00001-02269",
+          "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579"
+        },
+        {
+          "id": "H",
+          "camera_id": "tfl-00001-04344",
+          "sha256": "fae7c763b481e791617b67d25f3bff036d15599851135e0f4bf7ba58d612b495"
+        }
+      ]
+    },
+    {
+      "key": "fog-yosemite",
+      "question": "Where can I see fog hiding a granite cliff in Yosemite?",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "yc-half-dome",
+        "yc-yosemite-falls",
+        "yc-el-capitan",
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "yc-half-dome",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.026,
+        "p95": 0.034
+      },
+      "client_comparison_ms": 2609,
+      "service_receipt": {
+        "id": "incarta:d4ede003-4056-4ebc-ba45-283c27d35c1c",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb41bc09c59aae2447c",
+        "status": "completed",
+        "observation": {
+          "evidence": "The Half Dome · Yosemite National Park, California frame shows a large granite cliff on the left with fog covering the distant cliff across the valley. Its unobstructed, large-scale view separates it from Yosemite Falls, where trees crowd the frame and the fog-hidden cliff is smaller and partly obscured.",
+          "runner_up": "B",
+          "selected": "A"
+        },
+        "input_sha256": "14a98f5e9430c7da4e8239f04ce176e6f472f4209436c660f93bc0ebe02ab904",
+        "input_bytes": 407844,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 8677,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 446,
+          "output_tokens_details": {
+            "reasoning_tokens": 358
+          },
+          "total_tokens": 9123
+        },
+        "estimated_cost_microdollars": 1091,
+        "latency_ms": 2210
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "yc-half-dome",
+          "sha256": "be8d5d42b45dec49e47854de87aeb8c1b3267ef397678c04b9d8d0547deec620"
+        },
+        {
+          "id": "B",
+          "camera_id": "yc-yosemite-falls",
+          "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034"
+        },
+        {
+          "id": "C",
+          "camera_id": "yc-el-capitan",
+          "sha256": "e4fb557b95f7cf71b186c4ed4bf0bd67597e65c7edc6dc096dc98e850b276b17"
+        },
+        {
+          "id": "D",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        }
+      ]
+    },
+    {
+      "key": "red-bus",
+      "question": "Which street camera shows a recognizable red double-decker bus?",
+      "mode": "prefetch",
+      "target_visible": false,
+      "candidate_ids": [
+        "tfl-00001-09402",
+        "nps-b17835f2",
+        "fi-c1264301",
+        "tfl-00001-09403",
+        "bc-708",
+        "tfl-00001-02269",
+        "hk-tds90037",
+        "hk-aid09112"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.295,
+        "p95": 0.35
+      },
+      "client_comparison_ms": 7201,
+      "service_receipt": {
+        "id": "incarta:70e9293f-249a-4ca5-85f4-6b88e773b4fd",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfaa409a5a2348c544f8",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame shows a recognizable red double-decker bus. The Tuen Mun Road near Tuen Mun Road Bus-Bus Interchange - Westbound (2) camera shows a large grey bus with a red-and-yellow vehicle beside it, but neither is recognizably a red double-decker bus.",
+          "runner_up": "G",
+          "selected": null
+        },
+        "input_sha256": "357699dd7e73a48fd811b867767695f83818d8399d988290419d011f1041025c",
+        "input_bytes": 1022421,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 6731,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 1013,
+          "output_tokens_details": {
+            "reasoning_tokens": 932
+          },
+          "total_tokens": 7744
+        },
+        "estimated_cost_microdollars": 1180,
+        "latency_ms": 5933
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "tfl-00001-09402",
+          "sha256": "5b9e1de27739085a90bd7e6661574e15f03c2c8f70a8f29b3283528ca1b2b07b"
+        },
+        {
+          "id": "B",
+          "camera_id": "nps-b17835f2",
+          "sha256": "bf2a0bfb0cd2952be806749955d7717f29c25c054ce99f1d43ac0e8b3f6108f7"
+        },
+        {
+          "id": "C",
+          "camera_id": "fi-c1264301",
+          "sha256": "e7386d3575191f48e6b9203bb0e45b40e0cfa15c8488934093ee63e85abc6b91"
+        },
+        {
+          "id": "D",
+          "camera_id": "tfl-00001-09403",
+          "sha256": "38a9cb9aefabcb05b46e6acad5b8ef92c00740f03111998bbfde624ae3b50505"
+        },
+        {
+          "id": "E",
+          "camera_id": "bc-708",
+          "sha256": "58b1837f05e0156990268f0aa21e08e92ef6094ca55a238c3af55a010b47861b"
+        },
+        {
+          "id": "F",
+          "camera_id": "tfl-00001-02269",
+          "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579"
+        },
+        {
+          "id": "G",
+          "camera_id": "hk-tds90037",
+          "sha256": "da5b97c995e7512756a22a8969a308da58ccf20358c310f0afcf3ef4266f249a"
+        },
+        {
+          "id": "H",
+          "camera_id": "hk-aid09112",
+          "sha256": "18274fad9163f426a3f0e941a59a39d744162fa4fc83e88b033868459e3225df"
+        }
+      ]
+    },
+    {
+      "key": "bridge-ca",
+      "question": "Show me the cables or towers of a suspension bridge in California.",
+      "mode": "prefetch",
+      "target_visible": false,
+      "candidate_ids": [
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+        "caltrans-d12-i5233valleroadonsanjuancreek",
+        "nps-9dfc6a5a",
+        "caltrans-d8-i15609wildwashrd",
+        "caltrans-d11-c128sr67justnorthofsr52",
+        "yc-yosemite-falls",
+        "caltrans-d5-sr1sr68east",
+        "caltrans-d8-sr60491atnasonst"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.053,
+        "p95": 0.065
+      },
+      "client_comparison_ms": 4355,
+      "service_receipt": {
+        "id": "incarta:de3ccf31-46a1-4919-8d17-60d255982251",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfa7579701e6f6a54135",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame visibly shows suspension bridge cables or towers. The nearest view, Merced River at Happy Isles Bridge Yosemite, shows only a low railed bridge across the river behind trees, with no visible cables or towers.",
+          "runner_up": "A",
+          "selected": null
+        },
+        "input_sha256": "d88d90bb49de355826651bfb90bdd5b1280bcc62aeb10b770916797016364d2e",
+        "input_bytes": 867529,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 6642,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 539,
+          "output_tokens_details": {
+            "reasoning_tokens": 468
+          },
+          "total_tokens": 7181
+        },
+        "estimated_cost_microdollars": 934,
+        "latency_ms": 3168
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        },
+        {
+          "id": "B",
+          "camera_id": "caltrans-d12-i5233valleroadonsanjuancreek",
+          "sha256": "0c58618db458060982f6ba2399bc2b1c4c9171c77fe2c2c5092184806843f1ae"
+        },
+        {
+          "id": "C",
+          "camera_id": "nps-9dfc6a5a",
+          "sha256": "1669593b46f338a52aeb1f41336f5bf6921f5a0f8445c71266f1a43264cf8990"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d8-i15609wildwashrd",
+          "sha256": "ad9c851b8f62a93ff3425f2d95e45fa865624516e8ba66d494c89479ba74e2c4"
+        },
+        {
+          "id": "E",
+          "camera_id": "caltrans-d11-c128sr67justnorthofsr52",
+          "sha256": "85e5658f18762e133d74bce150c924de226dbc2e2d275c392232b1fff9877f91"
+        },
+        {
+          "id": "F",
+          "camera_id": "yc-yosemite-falls",
+          "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034"
+        },
+        {
+          "id": "G",
+          "camera_id": "caltrans-d5-sr1sr68east",
+          "sha256": "1390d55a5fdf9e9aaf42cbfaf28cfed1672725dd36c7ca2615f4348be84afecc"
+        },
+        {
+          "id": "H",
+          "camera_id": "caltrans-d8-sr60491atnasonst",
+          "sha256": "fea362d0dd19b05f8076447b5e1d0420527e8038e9dc28a79a3541cc7e1280af"
+        }
+      ]
+    },
+    {
+      "key": "tunnel",
+      "question": "Find a road leading into a tunnel mouth.",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "bc-734",
+        "caltrans-d8-i15609wildwashrd",
+        "fi-c0255102",
+        "caltrans-d3-hwy80atdonnersummit",
+        "no-3000985_1",
+        "hk-aid09112",
+        "es-937",
+        "hk-aid07231"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "bc-734",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.212,
+        "p95": 0.282
+      },
+      "client_comparison_ms": 4907,
+      "service_receipt": {
+        "id": "incarta:024fffff-8bef-44be-bd01-ed6f400607a6",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfa3afe916ce168e44fd",
+        "status": "completed",
+        "observation": {
+          "evidence": "The Coquihalla Great Bear Snowshed - S camera shows a multi-lane road with clear lane markings leading to a brightly illuminated tunnel portal in the center distance.",
+          "runner_up": null,
+          "selected": "A"
+        },
+        "input_sha256": "4d6c1cfc6735e714474c4a57d0cecd8a86bc37d1f2c8fe5e2dd72fb002f29021",
+        "input_bytes": 645569,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 3566,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 1046,
+          "output_tokens_details": {
+            "reasoning_tokens": 985
+          },
+          "total_tokens": 4612
+        },
+        "estimated_cost_microdollars": 880,
+        "latency_ms": 4022
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "bc-734",
+          "sha256": "ca67471bc127f9de54d244cc8a236cdf3309c5ad26c46c0f4ec05412652104e7"
+        },
+        {
+          "id": "B",
+          "camera_id": "caltrans-d8-i15609wildwashrd",
+          "sha256": "ad9c851b8f62a93ff3425f2d95e45fa865624516e8ba66d494c89479ba74e2c4"
+        },
+        {
+          "id": "C",
+          "camera_id": "fi-c0255102",
+          "sha256": "4c1fc6ddd2ba39c096c1fc48f0f8bca163140a0e628d0d3e178a04c389c93eec"
+        },
+        {
+          "id": "D",
+          "camera_id": "caltrans-d3-hwy80atdonnersummit",
+          "sha256": "655e4a2e48b624bcf81893faea0c5a186c52efa0f47f72816c5bbb0856d89dd0"
+        },
+        {
+          "id": "E",
+          "camera_id": "no-3000985_1",
+          "sha256": "052e366db4f8059340e10d02e7bb3fd6e1c423fce44692e427d12c03f571ec1f"
+        },
+        {
+          "id": "F",
+          "camera_id": "hk-aid09112",
+          "sha256": "18274fad9163f426a3f0e941a59a39d744162fa4fc83e88b033868459e3225df"
+        },
+        {
+          "id": "G",
+          "camera_id": "es-937",
+          "sha256": "f42d5f13099bdbae4b9853047ea6ffeae1fb2c70174511ea0e8bd0ee5c04bcb0"
+        },
+        {
+          "id": "H",
+          "camera_id": "hk-aid07231",
+          "sha256": "38e2b864c0c90a10c01196030891ae2da6b1f3e1b4c64c88bab158c54876f126"
+        }
+      ]
+    },
+    {
+      "key": "snow-road",
+      "question": "Show me a road where snow covers most of the driving surface.",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "fi-c1051409",
+        "caltrans-d3-hwy80atdonnersummit",
+        "fi-c1457902",
+        "fi-c1452201",
+        "tatoosh",
+        "fi-c1264301",
+        "fi-c0852503",
+        "hk-aid07215"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "fi-c1452201",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.393,
+        "p95": 0.453
+      },
+      "client_comparison_ms": 5435,
+      "service_receipt": {
+        "id": "incarta:d36a12e2-3a5f-478b-ba62-1ff2cc5aa18a",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfa8b82b6050b9084ae6",
+        "status": "completed",
+        "observation": {
+          "evidence": "Image from kt92 Utsjoki Kaamasmukka · view 1 · Utsjoki, Finland shows the full driving width uniformly covered in bright white snow under strong illumination, with no exposed dark asphalt lanes visible. It provides a larger, unobstructed, higher-contrast view of snow-covered driving surface than the paved grey road in Hwy 80 at Donner Summit · Soda Springs, California, United States.",
+          "runner_up": "B",
+          "selected": "D"
+        },
+        "input_sha256": "966f282904051dd6a6b440b01f77ce7874dca7ca50efb8f724129166a1f074b6",
+        "input_bytes": 3395898,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 9240,
+          "input_tokens_details": {
+            "cached_tokens": 137
+          },
+          "output_tokens": 753,
+          "output_tokens_details": {
+            "reasoning_tokens": 641
+          },
+          "total_tokens": 9993
+        },
+        "estimated_cost_microdollars": 1288,
+        "latency_ms": 3686
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "fi-c1051409",
+          "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1"
+        },
+        {
+          "id": "B",
+          "camera_id": "caltrans-d3-hwy80atdonnersummit",
+          "sha256": "655e4a2e48b624bcf81893faea0c5a186c52efa0f47f72816c5bbb0856d89dd0"
+        },
+        {
+          "id": "C",
+          "camera_id": "fi-c1457902",
+          "sha256": "9d4245979fa4f0dd2a9c24cc2f33ab414266d524c5661c3d7d1d0e30d032626f"
+        },
+        {
+          "id": "D",
+          "camera_id": "fi-c1452201",
+          "sha256": "bce94e6958905da9adb94a1aa242dc9335d069584d912f80c875bddbdd5ed0b9"
+        },
+        {
+          "id": "E",
+          "camera_id": "tatoosh",
+          "sha256": "3c6ea522aa241a31e50f4e61be54c85beceddd203978d45e6ace970d2129c11f"
+        },
+        {
+          "id": "F",
+          "camera_id": "fi-c1264301",
+          "sha256": "e7386d3575191f48e6b9203bb0e45b40e0cfa15c8488934093ee63e85abc6b91"
+        },
+        {
+          "id": "G",
+          "camera_id": "fi-c0852503",
+          "sha256": "44994c6dcd37c512e3b3633affdb16543ac0c6ff1061aad37daa61d2892f6793"
+        },
+        {
+          "id": "H",
+          "camera_id": "hk-aid07215",
+          "sha256": "5bb8197f65d9002141408017a7930bf65d12314737e91859ce47e4e8242accf9"
+        }
+      ]
+    },
+    {
+      "key": "queued-cars",
+      "question": "Where can I see a long queue of cars in the same lane?",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "tfl-00001-02145",
+        "hk-aid08208",
+        "caltrans-d12-i546losalisos",
+        "bc-2",
+        "hk-h222f",
+        "caltrans-d8-i15609wildwashrd",
+        "bc-444",
+        "tfl-00001-02269"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "caltrans-d12-i546losalisos",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.341,
+        "p95": 0.435
+      },
+      "client_comparison_ms": 3261,
+      "service_receipt": {
+        "id": "incarta:57c6e331-a1ed-46a9-aba7-27f714d776a3",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfa1955af010d1bb494e",
+        "status": "completed",
+        "observation": {
+          "evidence": "At I-5 : (46) Los Alisos, multiple lanes show many cars lined up one behind another extending into the distance. This dense same-lane succession is clearly visible at large scale, unlike the sparse, widely spaced traffic in other views.",
+          "runner_up": "E",
+          "selected": "C"
+        },
+        "input_sha256": "dbaeeeaaa8c48b85f35f755a56207d8c9185f90045bacc1337de1057a601ecfa",
+        "input_bytes": 343183,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 2042,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 560,
+          "output_tokens_details": {
+            "reasoning_tokens": 483
+          },
+          "total_tokens": 2602
+        },
+        "estimated_cost_microdollars": 485,
+        "latency_ms": 2410
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "tfl-00001-02145",
+          "sha256": "bd9edd51ab2f6cf5050e67faa23e8cb8e7670b06fda42666d2833836bba548b1"
+        },
+        {
+          "id": "B",
+          "camera_id": "hk-aid08208",
+          "sha256": "a6cc5fde0092e911e12958faa1674db30ac3e0c82881b5be90f82758a4042159"
+        },
+        {
+          "id": "C",
+          "camera_id": "caltrans-d12-i546losalisos",
+          "sha256": "6b64fc63e22206b368a9e087f68cba94d43868e50d9bf08c6f68c491826eabe9"
+        },
+        {
+          "id": "D",
+          "camera_id": "bc-2",
+          "sha256": "ad65109dbe1c77bfcd097f51ed311a54b54350cbeb9dbfe824645ea10bfb59c3"
+        },
+        {
+          "id": "E",
+          "camera_id": "hk-h222f",
+          "sha256": "be02dc02a1e98675d86dd141af70ddc55fb2acebcb3e09155f2382660b78fa79"
+        },
+        {
+          "id": "F",
+          "camera_id": "caltrans-d8-i15609wildwashrd",
+          "sha256": "ad9c851b8f62a93ff3425f2d95e45fa865624516e8ba66d494c89479ba74e2c4"
+        },
+        {
+          "id": "G",
+          "camera_id": "bc-444",
+          "sha256": "1d0c14984fa0b51988f7f133783af6f2b0378474236bcee287d57c8f98270a2c"
+        },
+        {
+          "id": "H",
+          "camera_id": "tfl-00001-02269",
+          "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579"
+        }
+      ]
+    },
+    {
+      "key": "river",
+      "question": "Show me a river with an open stretch of water and a visible bank.",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+        "fi-c0852503",
+        "usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+        "sg-4703",
+        "caltrans-d5-sr156sanfeliperd",
+        "nps-bab9400d",
+        "tfl-00001-04344",
+        "hk-tds90037"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.285,
+        "p95": 0.338
+      },
+      "client_comparison_ms": 3272,
+      "service_receipt": {
+        "id": "incarta:887cebc6-c57e-499d-9eed-592154f999ef",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfbcad8ebb45bcd84f50",
+        "status": "completed",
+        "observation": {
+          "evidence": "The Merced River at Happy Isles Bridge Yosemite shows an open stretch of flowing river water with a clearly visible rocky bank. Its distinct narrow river channel between banks separates it from the broad lake view in the nearest alternative.",
+          "runner_up": "F",
+          "selected": "A"
+        },
+        "input_sha256": "fd02a1b59db109ea7582bd833fe15808639d7771ddaaa89df793ed12ed2f1473",
+        "input_bytes": 1213276,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 9488,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 496,
+          "output_tokens_details": {
+            "reasoning_tokens": 430
+          },
+          "total_tokens": 9984
+        },
+        "estimated_cost_microdollars": 1197,
+        "latency_ms": 2695
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        },
+        {
+          "id": "B",
+          "camera_id": "fi-c0852503",
+          "sha256": "44994c6dcd37c512e3b3633affdb16543ac0c6ff1061aad37daa61d2892f6793"
+        },
+        {
+          "id": "C",
+          "camera_id": "usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+          "sha256": "e20e5cf0a5fc746b3fb5662636ca9a2d21f109dd8f4f14d6f5bfcd071a518625"
+        },
+        {
+          "id": "D",
+          "camera_id": "sg-4703",
+          "sha256": "ab2a7d1472dbe7e6b17a45723d128f38cf08cd60d280c081fc5d3ab858302a93"
+        },
+        {
+          "id": "E",
+          "camera_id": "caltrans-d5-sr156sanfeliperd",
+          "sha256": "4c1954a44ae5e822ce36e4fdec102734e3b0a841f90151f8bb6951314c22140f"
+        },
+        {
+          "id": "F",
+          "camera_id": "nps-bab9400d",
+          "sha256": "b203fad2f26a3d80856cced966d89b83dbc2272a38b222a00845a575a563474d"
+        },
+        {
+          "id": "G",
+          "camera_id": "tfl-00001-04344",
+          "sha256": "fae7c763b481e791617b67d25f3bff036d15599851135e0f4bf7ba58d612b495"
+        },
+        {
+          "id": "H",
+          "camera_id": "hk-tds90037",
+          "sha256": "da5b97c995e7512756a22a8969a308da58ccf20358c310f0afcf3ef4266f249a"
+        }
+      ]
+    },
+    {
+      "key": "equipment",
+      "question": "Where can I see a large construction crane above a road?",
+      "mode": "prefetch",
+      "target_visible": false,
+      "candidate_ids": [
+        "hk-aid09112",
+        "fi-c0358001",
+        "no-3001059_1",
+        "hk-tdscprps10002",
+        "no-1229010_1",
+        "bc-260",
+        "fi-c1051409",
+        "tfl-00001-04344"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.233,
+        "p95": 0.321
+      },
+      "client_comparison_ms": 3126,
+      "service_receipt": {
+        "id": "incarta:d08adaf2-ce07-4480-bb1a-24a569a895b0",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfad1fc4f48dc64448e9",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame shows a large construction crane above a road. The visible scenes show roads with barriers, vehicles, trees, buildings, and road markings, with no crane structure present.",
+          "runner_up": null,
+          "selected": null
+        },
+        "input_sha256": "2836305a4de291458835e5ee1b3a6afe9b5e17a33f890417da7c0e739d876f2b",
+        "input_bytes": 831455,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 4781,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 391,
+          "output_tokens_details": {
+            "reasoning_tokens": 335
+          },
+          "total_tokens": 5172
+        },
+        "estimated_cost_microdollars": 674,
+        "latency_ms": 2208
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "hk-aid09112",
+          "sha256": "18274fad9163f426a3f0e941a59a39d744162fa4fc83e88b033868459e3225df"
+        },
+        {
+          "id": "B",
+          "camera_id": "fi-c0358001",
+          "sha256": "37e491fc86ad2d12c079338fc4f906cccaf1c459b171e2b2267730e40a0028d5"
+        },
+        {
+          "id": "C",
+          "camera_id": "no-3001059_1",
+          "sha256": "a934d0b6979a37c1d0537fb48d456ca28265c922aa575d30be1f3b24359b236d"
+        },
+        {
+          "id": "D",
+          "camera_id": "hk-tdscprps10002",
+          "sha256": "ad9368ddbaf94b92bfc4127808abd59461355af9d87c83dd0eeaa0199645f985"
+        },
+        {
+          "id": "E",
+          "camera_id": "no-1229010_1",
+          "sha256": "d874ab283b91c972968a4c1e948f9fceba0a917fc3cd005c2566c627a74d54f6"
+        },
+        {
+          "id": "F",
+          "camera_id": "bc-260",
+          "sha256": "8758b2acce2a13d1dfa21e0eb550085fa9143e9eff1e19b5bc6abb0d152671b1"
+        },
+        {
+          "id": "G",
+          "camera_id": "fi-c1051409",
+          "sha256": "662148d937052f84cd9d391b5f0cda6ab5377299cb9f86bd245afaf84e7f76c1"
+        },
+        {
+          "id": "H",
+          "camera_id": "tfl-00001-04344",
+          "sha256": "fae7c763b481e791617b67d25f3bff036d15599851135e0f4bf7ba58d612b495"
+        }
+      ]
+    },
+    {
+      "key": "curve",
+      "question": "Which camera shows a road curving through snow-covered ground?",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "fi-c1264301",
+        "tatoosh",
+        "bc-769",
+        "bc-702",
+        "no-3000985_1",
+        "is-faskrudsfjgong_3",
+        "es-175603",
+        "fi-c1452201"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "bc-702",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.438,
+        "p95": 0.523
+      },
+      "client_comparison_ms": 2999,
+      "service_receipt": {
+        "id": "incarta:1cfbb959-d359-4f26-b806-d41698dad9ff",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfc07bafe564adf54208",
+        "status": "completed",
+        "observation": {
+          "evidence": "Smithers - E · Northern, British Columbia, Canada shows a dark road bending in a pronounced curve between snow-covered ground and a snow-covered median. The curve is large, centred, and unobstructed, unlike the flatter foreground road strip in the nearest alternative.",
+          "runner_up": "B",
+          "selected": "D"
+        },
+        "input_sha256": "127420c0fd20f6e9e2a8e8e14c5086709ca6de7ee1b5347d5848c6b6d465e9a0",
+        "input_bytes": 3064127,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 7844,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 427,
+          "output_tokens_details": {
+            "reasoning_tokens": 346
+          },
+          "total_tokens": 8271
+        },
+        "estimated_cost_microdollars": 998,
+        "latency_ms": 2321
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "fi-c1264301",
+          "sha256": "e7386d3575191f48e6b9203bb0e45b40e0cfa15c8488934093ee63e85abc6b91"
+        },
+        {
+          "id": "B",
+          "camera_id": "tatoosh",
+          "sha256": "3c6ea522aa241a31e50f4e61be54c85beceddd203978d45e6ace970d2129c11f"
+        },
+        {
+          "id": "C",
+          "camera_id": "bc-769",
+          "sha256": "9d9237cfbdeff0541ee443fa7f4f1d0d8d739982ffaaf2de8e9479243c3b233a"
+        },
+        {
+          "id": "D",
+          "camera_id": "bc-702",
+          "sha256": "91c7db7105c99237ebd8be432302a677b4a53048aa961b50308fe2ac6698af5d"
+        },
+        {
+          "id": "E",
+          "camera_id": "no-3000985_1",
+          "sha256": "052e366db4f8059340e10d02e7bb3fd6e1c423fce44692e427d12c03f571ec1f"
+        },
+        {
+          "id": "F",
+          "camera_id": "is-faskrudsfjgong_3",
+          "sha256": "9cbbacc1b25fb84348e9161c46d4945fd6f3f3f6af1fc8eb8788a7300ff84b2e"
+        },
+        {
+          "id": "G",
+          "camera_id": "es-175603",
+          "sha256": "8f6d5fed84c9472a362cac9d6d29848f4d5bf5114ffa344ecfa3d127c84af879"
+        },
+        {
+          "id": "H",
+          "camera_id": "fi-c1452201",
+          "sha256": "bce94e6958905da9adb94a1aa242dc9335d069584d912f80c875bddbdd5ed0b9"
+        }
+      ]
+    },
+    {
+      "key": "stacked",
+      "question": "Can I see one roadway passing above another?",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "sg-2702",
+        "fi-c1051101",
+        "hk-aid07231",
+        "es-91",
+        "tfl-00001-02269",
+        "hk-aid09112",
+        "es-168083",
+        "old-faithful"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "sg-2702",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.232,
+        "p95": 0.268
+      },
+      "client_comparison_ms": 2606,
+      "service_receipt": {
+        "id": "incarta:5576f0a6-ccda-4133-9e4d-cbb794789888",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb4932f5ff6673b48c4",
+        "status": "completed",
+        "observation": {
+          "evidence": "Woodlands traffic view 2702 clearly shows an elevated curved roadway passing above lower roadways with vehicles on multiple levels in daylight. Its full elevated span and lower roads are larger and higher-contrast than the nighttime overpass in the runner-up view.",
+          "runner_up": "D",
+          "selected": "A"
+        },
+        "input_sha256": "baffcbd457b47dc197e576c53bead57da7d4a9b4fb7f71367805616c800f0927",
+        "input_bytes": 796793,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 9170,
+          "input_tokens_details": {
+            "cached_tokens": 137
+          },
+          "output_tokens": 368,
+          "output_tokens_details": {
+            "reasoning_tokens": 297
+          },
+          "total_tokens": 9538
+        },
+        "estimated_cost_microdollars": 1088,
+        "latency_ms": 2109
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "sg-2702",
+          "sha256": "bdb03083486aec03dacc1a48e3d73a7e26be525d58f2876b3a93bc580ad3f51d"
+        },
+        {
+          "id": "B",
+          "camera_id": "fi-c1051101",
+          "sha256": "90187e0835e00c6fe9968c8f3f2c3a1afc5c33a87207dcd32a5946ef0cecaa7f"
+        },
+        {
+          "id": "C",
+          "camera_id": "hk-aid07231",
+          "sha256": "38e2b864c0c90a10c01196030891ae2da6b1f3e1b4c64c88bab158c54876f126"
+        },
+        {
+          "id": "D",
+          "camera_id": "es-91",
+          "sha256": "28510a1c14108c2492752975ee8e786fe8ef7441cd4334ffbb03c414d299a924"
+        },
+        {
+          "id": "E",
+          "camera_id": "tfl-00001-02269",
+          "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579"
+        },
+        {
+          "id": "F",
+          "camera_id": "hk-aid09112",
+          "sha256": "18274fad9163f426a3f0e941a59a39d744162fa4fc83e88b033868459e3225df"
+        },
+        {
+          "id": "G",
+          "camera_id": "es-168083",
+          "sha256": "c4fc9d3216560b9fef3d392034fcebfc9a1a453deb3421ffc3e34947b5602dc4"
+        },
+        {
+          "id": "H",
+          "camera_id": "old-faithful",
+          "sha256": "6f2efc102acd34246fb5045b5180fe2f813123cfb367948090c8c2de1022b1a5"
+        }
+      ]
+    },
+    {
+      "key": "sail",
+      "question": "Where can I see a boat with its sail raised?",
+      "mode": "prefetch",
+      "target_visible": false,
+      "candidate_ids": [
+        "fi-c1452201",
+        "bc-545",
+        "nps-d64c5ae8",
+        "bc-396",
+        "no-0529008_1",
+        "tfl-00001-09742",
+        "hk-aid07231",
+        "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite"
+      ],
+      "relevant_candidate": false,
+      "selected_id": null,
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.31,
+        "p95": 0.372
+      },
+      "client_comparison_ms": 2814,
+      "service_receipt": {
+        "id": "incarta:f26134df-9bcd-4253-92eb-3d648e97a4ae",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb225329edd79d34663",
+        "status": "completed",
+        "observation": {
+          "evidence": "No frame shows a boat with its sail raised. The closest water view, Little Brewster - Boston Light Looking North, is dark with only distant shore lights and no visible boat or sail.",
+          "runner_up": null,
+          "selected": null
+        },
+        "input_sha256": "99c5770bf40f7ce77b6b22421bf2b1129b068c7c9bca9b2f62abd55d040c1e0c",
+        "input_bytes": 854596,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 7627,
+          "input_tokens_details": {
+            "cached_tokens": 137
+          },
+          "output_tokens": 383,
+          "output_tokens_details": {
+            "reasoning_tokens": 321
+          },
+          "total_tokens": 8010
+        },
+        "estimated_cost_microdollars": 942,
+        "latency_ms": 2372
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "fi-c1452201",
+          "sha256": "bce94e6958905da9adb94a1aa242dc9335d069584d912f80c875bddbdd5ed0b9"
+        },
+        {
+          "id": "B",
+          "camera_id": "bc-545",
+          "sha256": "7b51c27a26fece03cdb75c390bab5f8656044e96370c7b26f8c1f807e0fe88ce"
+        },
+        {
+          "id": "C",
+          "camera_id": "nps-d64c5ae8",
+          "sha256": "f44eb5cb5790a6b3cb6bad3cfab7dbc07504254f1f6ff22df268b606812ef348"
+        },
+        {
+          "id": "D",
+          "camera_id": "bc-396",
+          "sha256": "e3f40a90e21a49945396ef25080f8b5b358e904946f009d708b00420a3271276"
+        },
+        {
+          "id": "E",
+          "camera_id": "no-0529008_1",
+          "sha256": "f77b21de4fb35a1531c6868996700917b9e8ee9bd2e9c0f6efc2e9a0e7eca217"
+        },
+        {
+          "id": "F",
+          "camera_id": "tfl-00001-09742",
+          "sha256": "5487debde98a4dc1e303efbe24e7fac96055d9d0d5cafb12c50a2f2c309a37de"
+        },
+        {
+          "id": "G",
+          "camera_id": "hk-aid07231",
+          "sha256": "38e2b864c0c90a10c01196030891ae2da6b1f3e1b4c64c88bab158c54876f126"
+        },
+        {
+          "id": "H",
+          "camera_id": "usgs-water-ca-merced-river-at-happy-isles-bridge-yosemite",
+          "sha256": "f6c26f242681b86921dd4896396b25732fe17805562e2912c4059553cc3a090d"
+        }
+      ]
+    },
+    {
+      "key": "london",
+      "question": "Show me a brightly lit street intersection in London after dark.",
+      "mode": "prefetch",
+      "target_visible": true,
+      "candidate_ids": [
+        "tfl-00001-09726",
+        "tfl-00001-09403",
+        "tfl-00001-09402",
+        "tfl-00001-09053",
+        "tfl-00002-00866",
+        "tfl-00001-02269",
+        "tfl-00001-02145",
+        "tfl-00001-09742"
+      ],
+      "relevant_candidate": true,
+      "selected_id": "tfl-00001-09403",
+      "correct": true,
+      "router_ms": {
+        "n": 50,
+        "median": 0.037,
+        "p95": 0.042
+      },
+      "client_comparison_ms": 2773,
+      "service_receipt": {
+        "id": "incarta:bc9ccaa8-a6bc-4d58-94a9-6eb66e9b81f9",
+        "observation_mode": "camera-comparison-v1",
+        "model": "muse-ember-1.0",
+        "response_id": "resp_6b10bfb2e9cca53cebc14daf",
+        "status": "completed",
+        "observation": {
+          "evidence": "Montfichet Rd/Hitchcock Lane/Car Park C shows a wide, brightly lit wet intersection with a bus, traffic signals and building lights clearly reflected. Its broad even illumination separates it from the darker, glare-obscured junction views.",
+          "runner_up": "D",
+          "selected": "B"
+        },
+        "input_sha256": "5e4b59774e872ec0708dbac6ab641aaa81de4cbb0c7a1ae87f0dd383ed6a64f1",
+        "input_bytes": 164710,
+        "media_type": "application/json",
+        "usage": {
+          "input_tokens": 1303,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens": 663,
+          "output_tokens_details": {
+            "reasoning_tokens": 591
+          },
+          "total_tokens": 1966
+        },
+        "estimated_cost_microdollars": 462,
+        "latency_ms": 2450
+      },
+      "model_inputs": [
+        {
+          "id": "A",
+          "camera_id": "tfl-00001-09726",
+          "sha256": "e268ee22dda608289bf43fd9019fe2b85febab4e03a075f0acb78c18903aafe0"
+        },
+        {
+          "id": "B",
+          "camera_id": "tfl-00001-09403",
+          "sha256": "38a9cb9aefabcb05b46e6acad5b8ef92c00740f03111998bbfde624ae3b50505"
+        },
+        {
+          "id": "C",
+          "camera_id": "tfl-00001-09402",
+          "sha256": "5b9e1de27739085a90bd7e6661574e15f03c2c8f70a8f29b3283528ca1b2b07b"
+        },
+        {
+          "id": "D",
+          "camera_id": "tfl-00001-09053",
+          "sha256": "cf9bf381e0b350b7e6449feaebb477badbc35ab69194a05d3653cff3d439e29e"
+        },
+        {
+          "id": "E",
+          "camera_id": "tfl-00002-00866",
+          "sha256": "9126b73dd0d4e424ea36a8715f4c7c40b7a6b3bb6ce7fa4b73576af76937c5b9"
+        },
+        {
+          "id": "F",
+          "camera_id": "tfl-00001-02269",
+          "sha256": "ec40c200c619109ab5016247e9d39120551d515ecce6747620976dc23cb20579"
+        },
+        {
+          "id": "G",
+          "camera_id": "tfl-00001-02145",
+          "sha256": "bd9edd51ab2f6cf5050e67faa23e8cb8e7670b06fda42666d2833836bba548b1"
+        },
+        {
+          "id": "H",
+          "camera_id": "tfl-00001-09742",
+          "sha256": "5487debde98a4dc1e303efbe24e7fac96055d9d0d5cafb12c50a2f2c309a37de"
+        }
+      ]
+    }
+  ],
+  "live_acquisition": {
+    "utc": "2026-12-03T01:03:35.967Z",
+    "eligibleIndexEntries": 411,
+    "indexLoadMs": 312.405959,
+    "attempts": 32,
+    "exactPairs": 9,
+    "results": [
+      {
+        "camera": "nps-81b46891",
+        "provider": "National Park Service",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "57a7d9dfc49ada7157ddbc55712cc364d41e121d16906a9b2f8450ece286a420",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 304,
+        "directReadMs": 370.5,
+        "cachedSourceTime": "2026-12-03T01:00:05.000Z",
+        "directSourceTime": "2026-12-03T01:03:11.000Z"
+      },
+      {
+        "camera": "is-raudimelur_1",
+        "provider": "Vegagerðin",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "b0b3e2118c6ac65aaaf95f4f73962e0d0e3c99c8a1a351e06661fdc7ccca17b2",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 233.2,
+        "directReadMs": 967,
+        "cachedSourceTime": "2026-12-03T01:00:03.000Z",
+        "directSourceTime": "2026-12-03T01:01:03.000Z"
+      },
+      {
+        "camera": "no-1129032_1",
+        "provider": "Statens vegvesen",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "6e114ef287c264b1724023800952d3652a72ec6a7a9a6883d1072bb72e1ec735",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 313.8,
+        "directReadMs": 554.9,
+        "cachedSourceTime": "2026-12-03T01:00:02.000Z",
+        "directSourceTime": "2026-12-03T01:03:04.000Z"
+      },
+      {
+        "camera": "caltrans-d6-ker99atwhitelane",
+        "provider": "Caltrans",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "b07b683a04527c6efeeb2ec3ec04c2cd99e94bd0fd1604aef6677553156ca3de",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 214.9,
+        "directReadMs": 113.4,
+        "cachedSourceTime": "2026-12-03T00:59:30.000Z",
+        "directSourceTime": "2026-12-03T01:02:31.000Z"
+      },
+      {
+        "camera": "bc-445",
+        "provider": "DriveBC",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "2dc63c0adb30b3e9480b4b63267849a96f57f9e7a35f1de6e74d557de8f7aae3",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 263.5,
+        "directReadMs": 278.7,
+        "cachedSourceTime": "2026-12-03T00:58:59.000Z",
+        "directSourceTime": "2026-12-03T00:58:59.000Z"
+      },
+      {
+        "camera": "hk-h703f",
+        "provider": "Hong Kong Transport Department",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "cb09cc121c855d6651501989703f6e5d8c2c3d5c4e4e4ac7c8ec002099725858",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 263.4,
+        "directReadMs": 813.4,
+        "cachedSourceTime": "2026-12-03T00:58:34.000Z",
+        "directSourceTime": "2026-12-03T01:01:34.000Z"
+      },
+      {
+        "camera": "usgs-water-in-overland-flow-north-of-cr-1000-n-nr-decatur-above-flume",
+        "provider": "U.S. Geological Survey",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "827f5b89dd8388379e3ac3c59d1d8cc513b6ed1b99bac5eebb1648d1ac80406d",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 263.7,
+        "directReadMs": 395.2,
+        "cachedSourceTime": "2026-12-03T00:58:27.000Z",
+        "directSourceTime": "2026-12-03T01:00:22.000Z"
+      },
+      {
+        "camera": "fi-c0454101",
+        "provider": "Fintraffic",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "3787773dfa8f2530fc0fb2b85cb56be37e63b156c0c39e3f3cf34cf39484b7c4",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 295.1,
+        "directReadMs": 625.7,
+        "cachedSourceTime": "2026-12-03T00:57:35.000Z",
+        "directSourceTime": "2026-12-03T00:57:35.000Z"
+      },
+      {
+        "camera": "tfl-00002-00862",
+        "provider": "Transport for London",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "3920378a94e6e68a2e4c113de2f26c38ff25c7381f3c930587d96e386f07e967",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 321.5,
+        "directReadMs": 663.2,
+        "cachedSourceTime": "2026-12-03T00:57:28.000Z",
+        "directSourceTime": "2026-12-03T01:02:23.000Z"
+      },
+      {
+        "camera": "es-138",
+        "provider": "Dirección General de Tráfico",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "e8703ff5957fa4136be7c39ef1bc8c61d7d2c54a46537791a1fb08467145cdb3",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 266.9,
+        "directReadMs": 755.8,
+        "cachedSourceTime": "2026-12-03T00:57:02.000Z",
+        "directSourceTime": "2026-12-03T00:59:02.000Z"
+      },
+      {
+        "camera": "yc-half-dome",
+        "provider": "Yosemite Conservancy",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "be8d5d42b45dec49e47854de87aeb8c1b3267ef397678c04b9d8d0547deec620",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 202.8,
+        "directReadMs": 192.3,
+        "cachedSourceTime": "2026-12-03T00:49:39.000Z",
+        "directSourceTime": "2026-12-03T01:02:10.000Z"
+      },
+      {
+        "camera": "nps-81b467ae",
+        "provider": "National Park Service",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "1037a0d416bb06fefe8688b4dff69bfea6a2ae5ae7b8c9d92700b2a3f9e35fa6",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 277.8,
+        "directReadMs": 321.3,
+        "cachedSourceTime": "2026-12-03T01:00:01.000Z",
+        "directSourceTime": "2026-12-03T01:00:01.000Z"
+      },
+      {
+        "camera": "is-faskrudsfjgong_1",
+        "provider": "Vegagerðin",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "2fbbd272f00d271a608ba855515e755390196c780d1019302c8ece87c6a18371",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 369.9,
+        "directReadMs": 945.7,
+        "cachedSourceTime": "2026-12-03T00:59:04.000Z",
+        "directSourceTime": "2026-12-03T00:59:04.000Z"
+      },
+      {
+        "camera": "no-3000448_2",
+        "provider": "Statens vegvesen",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "a8f883b2e92d57936067d6360213a64443fdf74513e95d3fafd312e3c03ecac8",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 255.1,
+        "directReadMs": 744.9,
+        "cachedSourceTime": "2026-12-03T01:00:00.000Z",
+        "directSourceTime": "2026-12-03T01:03:02.000Z"
+      },
+      {
+        "camera": "caltrans-d6-fre5atrte269",
+        "provider": "Caltrans",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "a50bc89663826e1dce86871715982121ff256b81cc0b6849e794b92969deebfb",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 260.7,
+        "directReadMs": 107.8,
+        "cachedSourceTime": "2026-12-03T00:59:25.000Z",
+        "directSourceTime": "2026-12-03T01:02:22.000Z"
+      },
+      {
+        "camera": "bc-16",
+        "provider": "DriveBC",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "752004a8c9f0c537cacd99ccc54ab80821f7373f2389711c8a08bd877ae133d6",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 251.9,
+        "directReadMs": 288.8,
+        "cachedSourceTime": "2026-12-03T00:58:39.000Z",
+        "directSourceTime": "2026-12-03T01:02:06.000Z"
+      },
+      {
+        "camera": "hk-st712f1",
+        "provider": "Hong Kong Transport Department",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "23f9d88db14f688731202aff214db04fe33af00dbe78df6a7f6d96656c0c1e49",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 296.3,
+        "directReadMs": 804.4,
+        "cachedSourceTime": "2026-12-03T00:57:37.000Z",
+        "directSourceTime": "2026-12-03T01:01:37.000Z"
+      },
+      {
+        "camera": "usgs-water-mi-clinton-river-at-moravian-drive-at-mount-clemens-standpipe",
+        "provider": "U.S. Geological Survey",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "7efab062bb1c50ed6061c5726517e4b2baffafcd4df27eaa64068deb762debcb",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 348.2,
+        "directReadMs": 394.4,
+        "cachedSourceTime": "2026-12-03T00:55:30.000Z",
+        "directSourceTime": "2026-12-03T01:00:20.000Z"
+      },
+      {
+        "camera": "fi-c0859101",
+        "provider": "Fintraffic",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "45e34a4f446ed403f1eff0b0b5e5a83a585fdfaa0303b3ecec62c77b88b7f3e5",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 306.6,
+        "directReadMs": 583.9,
+        "cachedSourceTime": "2026-12-03T00:57:34.000Z",
+        "directSourceTime": "2026-12-03T00:57:34.000Z"
+      },
+      {
+        "camera": "tfl-00002-00861",
+        "provider": "Transport for London",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "6fb8b253957644732b8faf715c840f8348f3310de60ba9a9981b9cb62e601ebd",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 248.6,
+        "directReadMs": 542.8,
+        "cachedSourceTime": "2026-12-03T00:57:21.000Z",
+        "directSourceTime": "2026-12-03T01:02:31.000Z"
+      },
+      {
+        "camera": "es-168002",
+        "provider": "Dirección General de Tráfico",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "e8703ff5957fa4136be7c39ef1bc8c61d7d2c54a46537791a1fb08467145cdb3",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 196.8,
+        "directReadMs": 759.6,
+        "cachedSourceTime": "2026-12-03T00:57:02.000Z",
+        "directSourceTime": "2026-12-03T00:59:02.000Z"
+      },
+      {
+        "camera": "yc-yosemite-falls",
+        "provider": "Yosemite Conservancy",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "90c02216a6d800eb3ace666ef97fbf4897f738c33438125535b0cebf12ef6034",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 240.5,
+        "directReadMs": 154.1,
+        "cachedSourceTime": "2026-12-03T00:49:17.000Z",
+        "directSourceTime": "2026-12-03T01:01:17.000Z"
+      },
+      {
+        "camera": "nps-81b4689e",
+        "provider": "National Park Service",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "d58028eb3adce498a8916c85cd8c17a3bfcbf75a3a0c800661e40c9d1b3fce84",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 281.4,
+        "directReadMs": 101.9,
+        "cachedSourceTime": "2026-12-03T00:59:56.000Z",
+        "directSourceTime": "2026-12-03T01:03:21.000Z"
+      },
+      {
+        "camera": "is-strakagong_1",
+        "provider": "Vegagerðin",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "126d5c835652465e0878337e9f325eae2ef1cb719dc812565359057328d90c3c",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 568.4,
+        "directReadMs": 1013.7,
+        "cachedSourceTime": "2026-12-03T00:59:03.000Z",
+        "directSourceTime": "2026-12-03T01:03:03.000Z"
+      },
+      {
+        "camera": "no-3000946_1",
+        "provider": "Statens vegvesen",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "5c6fdce6bef7fbd4dbdacb67de8dfe1d0ab07bcac49c38ab7df32b50e885d500",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 252.4,
+        "directReadMs": 725.6,
+        "cachedSourceTime": "2026-12-03T01:00:00.000Z",
+        "directSourceTime": "2026-12-03T01:03:25.000Z"
+      },
+      {
+        "camera": "caltrans-d6-fre99atveteransblvd",
+        "provider": "Caltrans",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "ccbfbb5e835f7ad6dba53c556c3e1ed2267f9f22796f5aae44d284a6b100e1e1",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 255.5,
+        "directReadMs": 103,
+        "cachedSourceTime": "2026-12-03T00:59:20.000Z",
+        "directSourceTime": "2026-12-03T01:02:23.000Z"
+      },
+      {
+        "camera": "bc-943",
+        "provider": "DriveBC",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "c244c6a34e9f1d7e7bb16828ca662f493bc8abbba6fe7cd089cc41c3ef0673a9",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 436.8,
+        "directReadMs": 262.1,
+        "cachedSourceTime": "2026-12-03T00:58:23.000Z",
+        "directSourceTime": "2026-12-03T00:58:23.000Z"
+      },
+      {
+        "camera": "hk-tds91024",
+        "provider": "Hong Kong Transport Department",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "9dd475293bf4c71f1bf0e2660a388e4836eb0395266580552dba17cff09d74fc",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 319.4,
+        "directReadMs": 632.9,
+        "cachedSourceTime": "2026-12-03T00:57:30.000Z",
+        "directSourceTime": "2026-12-03T01:01:30.000Z"
+      },
+      {
+        "camera": "usgs-water-ut-beaver-river-near-beaver",
+        "provider": "U.S. Geological Survey",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "ab6bdaaf9253b4bf5bf5c3a5853a0324d14d221fa08c196b6ce5da5fa3ece278",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 241.1,
+        "directReadMs": 410,
+        "cachedSourceTime": "2026-12-03T00:55:29.000Z",
+        "directSourceTime": "2026-12-03T01:00:29.000Z"
+      },
+      {
+        "camera": "fi-c1262809",
+        "provider": "Fintraffic",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "6e606ecc657a9504225de7628f0c1e7049c5b4e0d5fa53596aae1755daf0a598",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 360.8,
+        "directReadMs": 619.2,
+        "cachedSourceTime": "2026-12-03T00:57:11.000Z",
+        "directSourceTime": "2026-12-03T00:57:11.000Z"
+      },
+      {
+        "camera": "tfl-00002-00114",
+        "provider": "Transport for London",
+        "order": [
+          "direct",
+          "cache"
+        ],
+        "sha256": "88b13de5e273293d6159e8ed708711f09cdfc0b58af9c3a6ab3c55542bd4a07e",
+        "equal": false,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 220.4,
+        "directReadMs": 744.6,
+        "cachedSourceTime": "2026-12-03T00:57:09.000Z",
+        "directSourceTime": "2026-12-03T01:01:59.000Z"
+      },
+      {
+        "camera": "es-183233",
+        "provider": "Dirección General de Tráfico",
+        "order": [
+          "cache",
+          "direct"
+        ],
+        "sha256": "e8703ff5957fa4136be7c39ef1bc8c61d7d2c54a46537791a1fb08467145cdb3",
+        "equal": true,
+        "cacheHit": true,
+        "directReturned": true,
+        "cacheReadMs": 183.8,
+        "directReadMs": 701.3,
+        "cachedSourceTime": "2026-12-03T00:57:02.000Z",
+        "directSourceTime": "2026-12-03T00:59:02.000Z"
+      }
+    ]
+  },
+  "paired_request_trial": {
+    "utc": "2026-12-03T01:04:56.607Z",
+    "logs": [
+      {
+        "camera": "fi-c0454101",
+        "question": "Can I see a road surface clearly in this camera view?",
+        "arms": {
+          "direct": {
+            "payload_sha256": "9cebe4b0f6b1deea6bba4f053bac2c38bd9af075c0172011c0aed6192d54a01e",
+            "size": 191142,
+            "sourceTime": "2026-12-03T00:57:35.000Z",
+            "sourceFrameMs": 147.304083,
+            "comparisonWallMs": 2171.325958,
+            "endToEndMs": 2318.630041,
+            "receipt": {
+              "id": "incarta:4a8ff3cc-5b1f-4cb8-89b8-49c8c21561ae",
+              "observation_mode": "camera-comparison-v1",
+              "model": "muse-ember-1.0",
+              "response_id": "resp_6b10c0364bc4f54ca0ef46cc",
+              "status": "completed",
+              "observation": {
+                "evidence": "kt54 Kärkölä Järvelä · view 1 shows a broad, unobstructed stretch of asphalt filling the foreground with clear lane markings and wet reflections despite night lighting.",
+                "runner_up": null,
+                "selected": "A"
+              },
+              "input_sha256": "9cebe4b0f6b1deea6bba4f053bac2c38bd9af075c0172011c0aed6192d54a01e",
+              "input_bytes": 255024,
+              "media_type": "application/json",
+              "usage": {
+                "input_tokens": 1406,
+                "input_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "output_tokens": 423,
+                "output_tokens_details": {
+                  "reasoning_tokens": 359
+                },
+                "total_tokens": 1829
+              },
+              "estimated_cost_microdollars": 353,
+              "latency_ms": 1938
+            }
+          },
+          "cache": {
+            "payload_sha256": "9cebe4b0f6b1deea6bba4f053bac2c38bd9af075c0172011c0aed6192d54a01e",
+            "size": 191142,
+            "sourceTime": "2026-12-03T00:57:35.000Z",
+            "sourceFrameMs": 249.19954199999984,
+            "comparisonWallMs": 1586.8749169999996,
+            "endToEndMs": 1836.0744589999995,
+            "receipt": {
+              "id": "incarta:b87dd432-7a03-4352-a652-ed749804adc9",
+              "observation_mode": "camera-comparison-v1",
+              "model": "muse-ember-1.0",
+              "response_id": "resp_6b10c038da86f80ea5f94383",
+              "status": "completed",
+              "observation": {
+                "evidence": "kt54 Kärkölä Järvelä · view 1 · Kärkölä, Finland shows a large foreground road surface with clear lane markings and wet reflections.",
+                "runner_up": null,
+                "selected": "A"
+              },
+              "input_sha256": "9cebe4b0f6b1deea6bba4f053bac2c38bd9af075c0172011c0aed6192d54a01e",
+              "input_bytes": 255024,
+              "media_type": "application/json",
+              "usage": {
+                "input_tokens": 1406,
+                "input_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "output_tokens": 448,
+                "output_tokens_details": {
+                  "reasoning_tokens": 392
+                },
+                "total_tokens": 1854
+              },
+              "estimated_cost_microdollars": 365,
+              "latency_ms": 1404
+            }
+          }
+        }
+      }
+    ]
+  }
+}

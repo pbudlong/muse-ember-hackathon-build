@@ -1,0 +1,2334 @@
+{
+  "summary": {
+    "datePacific": "2026-12-02",
+    "startUTC": "2026-12-03T01:10:43.137Z",
+    "scope": "Warm server-side search pipeline timed in one Node client using the app’s production helpers. Parsed request, full live catalog scoring, time-checked JPEG acquisition, body encoding, real Ember model call, validating selected source, serializing and parsing user-facing JSON. Cold catalog/index load, preflight, upstream camera indexing, user-to-public-site transit, HTML/image rendering and UI events excluded. HTTPS connections were eligible for keepalive reuse.",
+    "design": "Live camera-name queries that route uniquely to one real camera in both directory-only and prefetched search. Fixed-seed shuffle of eligible sources; balanced alternating assignment of first arm after the shuffle, randomly choosing the first method. Arms ran consecutively within a query; up to three queries in flight. Both arms had the same timestamp, hash of the raw JPEG, and hash of the entire question-plus-JPEG payload, verified by two distinct response receipts. Both used the same model settings and public-network comparison handler. Identical source clock and image required at both arms.",
+    "catalog_count": 12868,
+    "warm_index_count": 2043,
+    "one_time_cold_catalog_ms": 73.471417,
+    "one_time_cold_index_ms": 857.483375,
+    "planned_pairs": 24,
+    "attempted_pairs": 24,
+    "matched_pairs": 22,
+    "distinct_operators": 7,
+    "provider_counts": {
+      "U.S. Geological Survey": 3,
+      "Fintraffic": 4,
+      "Dirección General de Tráfico": 3,
+      "Singapore LTA": 4,
+      "Transport for London": 5,
+      "DriveBC": 2,
+      "Caltrans": 1
+    },
+    "order_first_counts": {
+      "direct": 11,
+      "cache": 11
+    },
+    "same_answer_status": 22,
+    "per_arm": {
+      "direct": {
+        "routing": {
+          "n": 22,
+          "median": 4.155083500000728,
+          "p95": 6.8620000000009895,
+          "min": 1.2900829999998678,
+          "max": 11.593833999999333
+        },
+        "acquisition": {
+          "n": 22,
+          "median": 268.0881250000002,
+          "p95": 844.5762500000019,
+          "min": 25.936999999999898,
+          "max": 997.1289169999982
+        },
+        "apiAndSerialization": {
+          "n": 22,
+          "median": 2265.177916499999,
+          "p95": 3335.6687089999978,
+          "min": 1484.3555000000015,
+          "max": 3838.989749999997
+        },
+        "endToEnd": {
+          "n": 22,
+          "median": 2685.0392505,
+          "p95": 3756.636750000005,
+          "min": 1728.2254999999986,
+          "max": 4017.880957999998
+        }
+      },
+      "cache": {
+        "routing": {
+          "n": 22,
+          "median": 3.3175835000001825,
+          "p95": 8.408542000004672,
+          "min": 1.6946250000000873,
+          "max": 9.054665999999997
+        },
+        "acquisition": {
+          "n": 22,
+          "median": 288.4239580000012,
+          "p95": 613.4841659999947,
+          "min": 233.67874999999913,
+          "max": 652.2056250000023
+        },
+        "apiAndSerialization": {
+          "n": 22,
+          "median": 1838.5181249999987,
+          "p95": 2950.6215410000004,
+          "min": 1465.9574999999968,
+          "max": 3604.292374999999
+        },
+        "endToEnd": {
+          "n": 22,
+          "median": 2192.4910005,
+          "p95": 3243.549583,
+          "min": 1737.6345000000001,
+          "max": 3982.572666
+        }
+      }
+    },
+    "paired_delta_direct_minus_cache_ms": {
+      "n": 22,
+      "median": 230.48704199999884,
+      "p95": 1405.9621659999975,
+      "min": -359.36108200000126,
+      "max": 1751.4691249999996
+    },
+    "paired_delta_median_95pct_bootstrap_ms": [
+      -14.004833499999222,
+      607.0885210000033
+    ],
+    "paired_speed_ratio_direct_div_cache": {
+      "n": 22,
+      "median": 1.105750254507602,
+      "p95": 1.6444264913719049,
+      "min": 0.8964733189161216,
+      "max": 1.772793849510404
+    },
+    "paired_speed_ratio_median_95pct_bootstrap": [
+      0.99265190072152,
+      1.2592933653444423
+    ],
+    "cache_faster_pairs": 14,
+    "completed_model_receipts": 45,
+    "estimated_microdollars": 16989,
+    "uncertainty": "Descriptive paired percentile bootstrap over the distinct matched camera/query pairs, 10,000 resamples with replacement. This observational, single-client sample is conditioned on stable cameras, one-frame payloads and warm metadata. Traffic, model output and co-running jobs can vary."
+  },
+  "trials": [
+    {
+      "id": "usgs-water-va-little-neck-creek-at-pinewood-road-at-virginia-beach",
+      "query": "Are there trees beside the road at Little Neck Creek at Pinewood Road at Virginia Beach?",
+      "provider": "U.S. Geological Survey",
+      "sourceTime": "2026-12-03T01:06:30.000Z",
+      "sha256": "fb2d6c82f3e0e187d6e99ad459b0ed3896e4633aec33007fffc5bdeda3d8df9a",
+      "number": 3,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:10:43.138Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "28e6ab8bb1bc358ab367366a78ca9f2f4b9c0c8a9354a6d4c19e75ba9a8d8100",
+          "sha256": "fb2d6c82f3e0e187d6e99ad459b0ed3896e4633aec33007fffc5bdeda3d8df9a",
+          "sourceTime": "2026-12-03T01:06:30.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 11.593833999999333,
+            "acquisition": 132.1614580000005,
+            "apiAndSerialization": 1633.8759580000005,
+            "endToEnd": 1777.6312500000004
+          },
+          "receipt": {
+            "id": "incarta:903726c1-4605-4d41-8d3f-0fa7a90104b4",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c194d81e2d6361ce4da8",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Little Neck Creek at Pinewood Road at Virginia Beach frame shows only concrete bridge piers, a staff gauge, and dark water, with no road or trees visible.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "28e6ab8bb1bc358ab367366a78ca9f2f4b9c0c8a9354a6d4c19e75ba9a8d8100",
+            "input_bytes": 48755,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 691,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 474,
+              "output_tokens_details": {
+                "reasoning_tokens": 419
+              },
+              "total_tokens": 1165
+            },
+            "estimated_cost_microdollars": 307,
+            "latency_ms": 1385
+          }
+        },
+        "cache": {
+          "payloadHash": "28e6ab8bb1bc358ab367366a78ca9f2f4b9c0c8a9354a6d4c19e75ba9a8d8100",
+          "sha256": "fb2d6c82f3e0e187d6e99ad459b0ed3896e4633aec33007fffc5bdeda3d8df9a",
+          "sourceTime": "2026-12-03T01:06:30.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 2.984082999999373,
+            "acquisition": 260.40462500000103,
+            "apiAndSerialization": 1719.5272499999992,
+            "endToEnd": 1982.9159579999996
+          },
+          "receipt": {
+            "id": "incarta:84b3f34a-8f03-4aeb-a1b1-a5e8bf6c9604",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19652ee7e78ba564026",
+            "status": "completed",
+            "observation": {
+              "evidence": "Little Neck Creek at Pinewood Road at Virginia Beach shows only dark water beneath concrete bridge supports with a gauge staff, with no trees beside a road visible.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "28e6ab8bb1bc358ab367366a78ca9f2f4b9c0c8a9354a6d4c19e75ba9a8d8100",
+            "input_bytes": 48755,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 691,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 526,
+              "output_tokens_details": {
+                "reasoning_tokens": 474
+              },
+              "total_tokens": 1217
+            },
+            "estimated_cost_microdollars": 333,
+            "latency_ms": 1548
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.8964733189161216
+    },
+    {
+      "id": "fi-c0257401",
+      "query": "Are lane markings visible at vt8 Merikarvia Kuvaskangas · view 1?",
+      "provider": "Fintraffic",
+      "sourceTime": "2026-12-03T01:08:10.000Z",
+      "sha256": "7001e25be19036c77423d551dd0439b983feb61286aee8c0233176722af9a8e5",
+      "number": 1,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:10:43.137Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "ed74273bc997633afb1643ddcc1a243963fd6494ec4800feb213efef23063bb6",
+          "sha256": "7001e25be19036c77423d551dd0439b983feb61286aee8c0233176722af9a8e5",
+          "sourceTime": "2026-12-03T01:08:10.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 4.151332999999795,
+            "acquisition": 502.7639170000002,
+            "apiAndSerialization": 1554.7209579999999,
+            "endToEnd": 2061.636208
+          },
+          "receipt": {
+            "id": "incarta:aeb843d1-8d55-432b-b8c3-3c3b1bb25fbd",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19554af82c6a6274fbb",
+            "status": "completed",
+            "observation": {
+              "evidence": "vt8 Merikarvia Kuvaskangas · view 1 shows white lane markings as bright lines running diagonally across the dark road surface. The markings are clearly contrasted against the pavement despite fog in the background.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "ed74273bc997633afb1643ddcc1a243963fd6494ec4800feb213efef23063bb6",
+            "input_bytes": 191498,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1411,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 450,
+              "output_tokens_details": {
+                "reasoning_tokens": 385
+              },
+              "total_tokens": 1861
+            },
+            "estimated_cost_microdollars": 367,
+            "latency_ms": 1289
+          }
+        },
+        "cache": {
+          "payloadHash": "ed74273bc997633afb1643ddcc1a243963fd6494ec4800feb213efef23063bb6",
+          "sha256": "7001e25be19036c77423d551dd0439b983feb61286aee8c0233176722af9a8e5",
+          "sourceTime": "2026-12-03T01:08:10.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.189457999998922,
+            "acquisition": 293.02579200000037,
+            "apiAndSerialization": 1634.8358750000007,
+            "endToEnd": 1930.051125
+          },
+          "receipt": {
+            "id": "incarta:a5e3663b-0212-49a4-adc5-8af6e5e81daf",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c196154d02fb477e4976",
+            "status": "completed",
+            "observation": {
+              "evidence": "In the vt8 Merikarvia Kuvaskangas · view 1 frame, white edge lines and a dashed center line are clearly visible across the dark road surface.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "ed74273bc997633afb1643ddcc1a243963fd6494ec4800feb213efef23063bb6",
+            "input_bytes": 191498,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1411,
+              "input_tokens_details": {
+                "cached_tokens": 1317
+              },
+              "output_tokens": 342,
+              "output_tokens_details": {
+                "reasoning_tokens": 287
+              },
+              "total_tokens": 1753
+            },
+            "estimated_cost_microdollars": 186,
+            "latency_ms": 1471
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.068176993498035
+    },
+    {
+      "id": "es-1540",
+      "query": "Are there trees beside the road at N-1 km 278.2 toward Vitoria?",
+      "provider": "Dirección General de Tráfico",
+      "sourceTime": "2026-12-03T01:02:32.000Z",
+      "sha256": "6f4ea32a8bd6262f793d90a9287251cf7c0c949fb43c7689b9f7a7b0005a3ec7",
+      "number": 4,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:10:46.899Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "6effa737664553c6739681eb97a4314976b14eee8c131efde471d50e9d887be4",
+          "sha256": "6f4ea32a8bd6262f793d90a9287251cf7c0c949fb43c7689b9f7a7b0005a3ec7",
+          "sourceTime": "2026-12-03T01:02:32.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.8104999999995925,
+            "acquisition": 268.42770799999926,
+            "apiAndSerialization": 1559.2493750000012,
+            "endToEnd": 1830.487583
+          },
+          "receipt": {
+            "id": "incarta:9b7632cc-df37-4b20-955d-ed8f1796b294",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1981f0156d3dfd648ec",
+            "status": "completed",
+            "observation": {
+              "evidence": "N-1 km 278.2 toward Vitoria · Vitoria, Burgos, Spain clearly shows bare trees on the grassy verge beside the road on the right, separated from the road by open ground.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "6effa737664553c6739681eb97a4314976b14eee8c131efde471d50e9d887be4",
+            "input_bytes": 45601,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 724,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 487,
+              "output_tokens_details": {
+                "reasoning_tokens": 424
+              },
+              "total_tokens": 1211
+            },
+            "estimated_cost_microdollars": 316,
+            "latency_ms": 1423
+          }
+        },
+        "direct": {
+          "payloadHash": "6effa737664553c6739681eb97a4314976b14eee8c131efde471d50e9d887be4",
+          "sha256": "6f4ea32a8bd6262f793d90a9287251cf7c0c949fb43c7689b9f7a7b0005a3ec7",
+          "sourceTime": "2026-12-03T01:02:32.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.2798339999990276,
+            "acquisition": 25.936999999999898,
+            "apiAndSerialization": 1699.0086659999997,
+            "endToEnd": 1728.2254999999986
+          },
+          "receipt": {
+            "id": "incarta:cc098e4f-7e55-4bbe-8b97-2ffc367d7b57",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19a84abb52e07ba4c7e",
+            "status": "completed",
+            "observation": {
+              "evidence": "The N-1 km 278.2 toward Vitoria view shows leafless trees on the grassy verge to the right of the road, clearly beside the carriageway.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "6effa737664553c6739681eb97a4314976b14eee8c131efde471d50e9d887be4",
+            "input_bytes": 45601,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 724,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 403,
+              "output_tokens_details": {
+                "reasoning_tokens": 342
+              },
+              "total_tokens": 1127
+            },
+            "estimated_cost_microdollars": 274,
+            "latency_ms": 1559
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.944133965207017
+    },
+    {
+      "id": "es-167604",
+      "query": "Can I see any vehicles at A-4 km 85.0?",
+      "provider": "Dirección General de Tráfico",
+      "sourceTime": "2026-12-03T01:04:43.000Z",
+      "sha256": "e5d0d916ab326bb03be42a48d3b8d3cf397b5bf9028228f8595a473b6a9557d6",
+      "number": 2,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:10:43.138Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "aa4f4e16c441b9b67549f44a9573395b564df17de07124d3604abe19a9f2f2bc",
+          "sha256": "e5d0d916ab326bb03be42a48d3b8d3cf397b5bf9028228f8595a473b6a9557d6",
+          "sourceTime": "2026-12-03T01:04:43.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 9.054665999999997,
+            "acquisition": 369.22562500000095,
+            "apiAndSerialization": 3604.292374999999,
+            "endToEnd": 3982.572666
+          },
+          "receipt": {
+            "id": "incarta:30f39871-9217-4a5e-ad2e-0aa28cb2d316",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1967edf1b723fcb428d",
+            "status": "completed",
+            "observation": {
+              "evidence": "The A-4 km 85.0 · Toledo, Spain view is heavily fogged and dark, showing road markings and bright glare with distant light points but no discernible vehicle shape or size.",
+              "runner_up": "A",
+              "selected": null
+            },
+            "input_sha256": "aa4f4e16c441b9b67549f44a9573395b564df17de07124d3604abe19a9f2f2bc",
+            "input_bytes": 121379,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 714,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 1029,
+              "output_tokens_details": {
+                "reasoning_tokens": 967
+              },
+              "total_tokens": 1743
+            },
+            "estimated_cost_microdollars": 586,
+            "latency_ms": 3394
+          }
+        },
+        "direct": {
+          "payloadHash": "aa4f4e16c441b9b67549f44a9573395b564df17de07124d3604abe19a9f2f2bc",
+          "sha256": "e5d0d916ab326bb03be42a48d3b8d3cf397b5bf9028228f8595a473b6a9557d6",
+          "sourceTime": "2026-12-03T01:04:43.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.8758749999997235,
+            "acquisition": 282.6670000000013,
+            "apiAndSerialization": 3335.6687089999978,
+            "endToEnd": 3623.2115839999988
+          },
+          "receipt": {
+            "id": "incarta:bbf444d2-b764-4a19-9d5e-8a641913ba46",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19a74d7d229f67e4a04",
+            "status": "completed",
+            "observation": {
+              "evidence": "The A-4 km 85.0 · Toledo, Spain view is heavily obscured by fog and glare, showing lane markings and diffuse lights but no identifiable vehicle shape or size.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "aa4f4e16c441b9b67549f44a9573395b564df17de07124d3604abe19a9f2f2bc",
+            "input_bytes": 121379,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 714,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 967,
+              "output_tokens_details": {
+                "reasoning_tokens": 901
+              },
+              "total_tokens": 1681
+            },
+            "estimated_cost_microdollars": 555,
+            "latency_ms": 3162
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.9097665975895589
+    },
+    {
+      "id": "sg-4703",
+      "query": "Can I see any vehicles at Tuas traffic view 4703?",
+      "provider": "Singapore LTA",
+      "sourceTime": "2026-12-03T01:06:19.000Z",
+      "sha256": "621b06d05d93de126c341503e107c39cb58440d1478ae97547b7552bc0f5f0a1",
+      "number": 5,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:10:47.130Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "69df21691b05019383c508d646fac8a587c0848294a2f9672c75cfb125850200",
+          "sha256": "621b06d05d93de126c341503e107c39cb58440d1478ae97547b7552bc0f5f0a1",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.134250000000975,
+            "acquisition": 774.0500840000004,
+            "apiAndSerialization": 1810.462791,
+            "endToEnd": 2587.6471250000013
+          },
+          "receipt": {
+            "id": "incarta:80321ca5-b5b7-47ec-b12e-77407bd3f47e",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c199ec04e15fe3a74201",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Tuas traffic view 4703 frame clearly shows numerous cars, trucks, a bus, and motorcycles on the bridge roadway. Vehicles are large, unobstructed, and in sharp daylight contrast.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "69df21691b05019383c508d646fac8a587c0848294a2f9672c75cfb125850200",
+            "input_bytes": 358259,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2894,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 368,
+              "output_tokens_details": {
+                "reasoning_tokens": 302
+              },
+              "total_tokens": 3262
+            },
+            "estimated_cost_microdollars": 474,
+            "latency_ms": 1611
+          }
+        },
+        "cache": {
+          "payloadHash": "69df21691b05019383c508d646fac8a587c0848294a2f9672c75cfb125850200",
+          "sha256": "621b06d05d93de126c341503e107c39cb58440d1478ae97547b7552bc0f5f0a1",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.668290999999954,
+            "acquisition": 316.31004199999916,
+            "apiAndSerialization": 1822.2445000000007,
+            "endToEnd": 2142.222833
+          },
+          "receipt": {
+            "id": "incarta:154d0a90-daa8-4e14-aff7-6de7bd5057f4",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19b8936bf66e70f437b",
+            "status": "completed",
+            "observation": {
+              "evidence": "Tuas traffic view 4703 shows many cars, trucks, a bus and motorcycles clearly queued on the bridge roadway. The large, high-contrast vehicles filling the frame provide clear visible detail.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "69df21691b05019383c508d646fac8a587c0848294a2f9672c75cfb125850200",
+            "input_bytes": 358259,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2894,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 419,
+              "output_tokens_details": {
+                "reasoning_tokens": 359
+              },
+              "total_tokens": 3313
+            },
+            "estimated_cost_microdollars": 484,
+            "latency_ms": 1648
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.2079262181031947
+    },
+    {
+      "id": "tfl-00002-00421",
+      "query": "Can I see any vehicles at A13 Branch Road?",
+      "provider": "Transport for London",
+      "sourceTime": "2026-12-03T01:07:15.000Z",
+      "sha256": "c6e39c3b03d2c635227cda578eb00cf4aa0842bd1e60f70683d9c593c8c2db20",
+      "number": 7,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:10:50.745Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "13a5f2d3f33c92b36330658d27ed2dac0ec21384f816cf193ebb3cff353ce1f3",
+          "sha256": "c6e39c3b03d2c635227cda578eb00cf4aa0842bd1e60f70683d9c593c8c2db20",
+          "sourceTime": "2026-12-03T01:07:15.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 5.19037500000195,
+            "acquisition": 738.8782499999979,
+            "apiAndSerialization": 2366.443792000002,
+            "endToEnd": 3110.5124170000017
+          },
+          "receipt": {
+            "id": "incarta:60e8511e-da9d-4ed6-b113-a3899fa4c373",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19d493705b3a8a44b32",
+            "status": "completed",
+            "observation": {
+              "evidence": "The A13 Branch Road camera shows a wet, empty intersection at night with traffic lights and road markings, but no vehicles are visibly present.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "13a5f2d3f33c92b36330658d27ed2dac0ec21384f816cf193ebb3cff353ce1f3",
+            "input_bytes": 24541,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 319,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 680,
+              "output_tokens_details": {
+                "reasoning_tokens": 630
+              },
+              "total_tokens": 999
+            },
+            "estimated_cost_microdollars": 372,
+            "latency_ms": 2220
+          }
+        },
+        "cache": {
+          "payloadHash": "13a5f2d3f33c92b36330658d27ed2dac0ec21384f816cf193ebb3cff353ce1f3",
+          "sha256": "c6e39c3b03d2c635227cda578eb00cf4aa0842bd1e60f70683d9c593c8c2db20",
+          "sourceTime": "2026-12-03T01:07:15.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 6.384415999997145,
+            "acquisition": 237.97291700000278,
+            "apiAndSerialization": 1766.941999999999,
+            "endToEnd": 2011.299332999999
+          },
+          "receipt": {
+            "id": "incarta:0cc7d5ee-b1e1-49a7-a113-3da09cad77ce",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19fc2d6f60a26294931",
+            "status": "completed",
+            "observation": {
+              "evidence": "The A13 Branch Road frame shows an empty, wet road junction at night with lights and markings but no vehicles visible.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "13a5f2d3f33c92b36330658d27ed2dac0ec21384f816cf193ebb3cff353ce1f3",
+            "input_bytes": 24541,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 319,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 570,
+              "output_tokens_details": {
+                "reasoning_tokens": 525
+              },
+              "total_tokens": 889
+            },
+            "estimated_cost_microdollars": 317,
+            "latency_ms": 1626
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.546518892521307
+    },
+    {
+      "id": "usgs-water-in-overland-flow-east-of-bull-rapids-road-near-harlan-field",
+      "query": "Are there trees beside the road at Overland Flow East of Bull Rapids Road near Harlan FIELD?",
+      "provider": "U.S. Geological Survey",
+      "sourceTime": "2026-12-03T01:05:32.000Z",
+      "sha256": "ef9988ad4d1fa32bd64b350f24c4911098f61a98de4b970227890778bf17550a",
+      "number": 6,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:10:50.459Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "b29fbcb1bae23e9432ed8fcd86a5a91cd0e72ff542b4f818d264e87ec8b6ab05",
+          "sha256": "ef9988ad4d1fa32bd64b350f24c4911098f61a98de4b970227890778bf17550a",
+          "sourceTime": "2026-12-03T01:05:32.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 1.6946250000000873,
+            "acquisition": 269.61583399999836,
+            "apiAndSerialization": 2259.873541000001,
+            "endToEnd": 2531.1839999999993
+          },
+          "receipt": {
+            "id": "incarta:185f9ea2-be27-40cb-a541-262f233af572",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19caec197cd5f6b407c",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Overland Flow East of Bull Rapids Road near Harlan FIELD view is a dark nighttime image of a grassy field, with only distant road lights visible in the upper corner and no clearly visible road with trees beside it.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "b29fbcb1bae23e9432ed8fcd86a5a91cd0e72ff542b4f818d264e87ec8b6ab05",
+            "input_bytes": 57093,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 570,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 562,
+              "output_tokens_details": {
+                "reasoning_tokens": 496
+              },
+              "total_tokens": 1132
+            },
+            "estimated_cost_microdollars": 338,
+            "latency_ms": 2073
+          }
+        },
+        "direct": {
+          "payloadHash": "b29fbcb1bae23e9432ed8fcd86a5a91cd0e72ff542b4f818d264e87ec8b6ab05",
+          "sha256": "ef9988ad4d1fa32bd64b350f24c4911098f61a98de4b970227890778bf17550a",
+          "sourceTime": "2026-12-03T01:05:32.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.198542000001908,
+            "acquisition": 379.2766249999986,
+            "apiAndSerialization": 2845.055958000001,
+            "endToEnd": 3228.5311250000013
+          },
+          "receipt": {
+            "id": "incarta:39de70f7-70c3-4bbf-a698-22dffa61b3c0",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a0b6193fc5361e473e",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Overland Flow East of Bull Rapids Road near Harlan FIELD frame shows a dark, grainy open field at night with no visible trees or a clearly visible roadside.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "b29fbcb1bae23e9432ed8fcd86a5a91cd0e72ff542b4f818d264e87ec8b6ab05",
+            "input_bytes": 57093,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 570,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 585,
+              "output_tokens_details": {
+                "reasoning_tokens": 529
+              },
+              "total_tokens": 1155
+            },
+            "estimated_cost_microdollars": 350,
+            "latency_ms": 2700
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.275502343962352
+    },
+    {
+      "id": "bc-303",
+      "query": "Are there trees beside the road at Balfour Ferry Terminal?",
+      "provider": "DriveBC",
+      "sourceTime": "2026-12-03T01:07:19.000Z",
+      "sha256": "fbc42a2408621c8b269e691a9a74b88560b9868f1b3bf942d81fdb474de2ead3",
+      "number": 8,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:10:51.861Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "69757bbaf9fd7eba7620f9e52376a7a3ff0acf2719f38d69b699af2dcae52874",
+          "sha256": "fbc42a2408621c8b269e691a9a74b88560b9868f1b3bf942d81fdb474de2ead3",
+          "sourceTime": "2026-12-03T01:07:19.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.588666999999987,
+            "acquisition": 288.33937499999956,
+            "apiAndSerialization": 2950.6215410000004,
+            "endToEnd": 3243.549583
+          },
+          "receipt": {
+            "id": "incarta:7aeb8ab7-8d98-4f03-ba4d-d0e5c086c80d",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c19e7939a9551fe34245",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Balfour Ferry Terminal view shows a lit parking lot and road at night, but the roadside edges are dark and indistinct with no clearly visible trees.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "69757bbaf9fd7eba7620f9e52376a7a3ff0acf2719f38d69b699af2dcae52874",
+            "input_bytes": 97772,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 694,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 779,
+              "output_tokens_details": {
+                "reasoning_tokens": 726
+              },
+              "total_tokens": 1473
+            },
+            "estimated_cost_microdollars": 444,
+            "latency_ms": 2788
+          }
+        },
+        "direct": {
+          "payloadHash": "69757bbaf9fd7eba7620f9e52376a7a3ff0acf2719f38d69b699af2dcae52874",
+          "sha256": "fbc42a2408621c8b269e691a9a74b88560b9868f1b3bf942d81fdb474de2ead3",
+          "sourceTime": "2026-12-03T01:07:19.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.198583000001236,
+            "acquisition": 253.50924999999916,
+            "apiAndSerialization": 3080.1188330000004,
+            "endToEnd": 3337.826666000001
+          },
+          "receipt": {
+            "id": "incarta:e83874b3-04bb-44b7-89d1-71df78939423",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a26fe0a740af6f4fe4",
+            "status": "completed",
+            "observation": {
+              "evidence": "Balfour Ferry Terminal · Southern Interior, British Columbia, Canada shows a road and parking area at night with a dark, glare-obscured background, but no clearly identifiable tree beside the road.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "69757bbaf9fd7eba7620f9e52376a7a3ff0acf2719f38d69b699af2dcae52874",
+            "input_bytes": 97772,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 694,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 827,
+              "output_tokens_details": {
+                "reasoning_tokens": 765
+              },
+              "total_tokens": 1521
+            },
+            "estimated_cost_microdollars": 483,
+            "latency_ms": 2925
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.0290660218342655
+    },
+    {
+      "id": "bc-22",
+      "query": "Are lane markings visible at Marine Drive?",
+      "provider": "DriveBC",
+      "sourceTime": "2026-12-03T01:06:45.000Z",
+      "sha256": "d0ac528a349d350f42f7af23ef3254a754d1253a1a3c73dadbddabddd8f4c89c",
+      "number": 11,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:10:58.443Z",
+      "arms": {
+        "direct": {
+          "skip": "operator/source clock advanced",
+          "sha256": "d0ac528a349d350f42f7af23ef3254a754d1253a1a3c73dadbddabddd8f4c89c",
+          "time": "2026-12-03T00:59:19.000Z"
+        }
+      },
+      "matched": false
+    },
+    {
+      "id": "sg-4712",
+      "query": "Can I see any vehicles at Tuas traffic view 4712?",
+      "provider": "Singapore LTA",
+      "sourceTime": "2026-12-03T01:06:19.000Z",
+      "sha256": "9048570cb396f4a32564b200a58ae05768332243f42a6de2b835ef63eae2ad7c",
+      "number": 9,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:10:55.868Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "67c4be3dea81dc0f098a4da3ddfbea7e4d2e09c7020f91a4ca95170715f05e39",
+          "sha256": "9048570cb396f4a32564b200a58ae05768332243f42a6de2b835ef63eae2ad7c",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 4.45458299999882,
+            "acquisition": 844.5762500000019,
+            "apiAndSerialization": 1545.249749999999,
+            "endToEnd": 2394.2805829999998
+          },
+          "receipt": {
+            "id": "incarta:ace52449-67c0-4574-ba67-2c3441912197",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a28b5e70aa959e4b3c",
+            "status": "completed",
+            "observation": {
+              "evidence": "Tuas traffic view 4712 shows several cars, a truck and motorcycles clearly visible on the highway lanes with strong contrast and no obstruction.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "67c4be3dea81dc0f098a4da3ddfbea7e4d2e09c7020f91a4ca95170715f05e39",
+            "input_bytes": 338803,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2894,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 307,
+              "output_tokens_details": {
+                "reasoning_tokens": 258
+              },
+              "total_tokens": 3201
+            },
+            "estimated_cost_microdollars": 443,
+            "latency_ms": 1355
+          }
+        },
+        "cache": {
+          "payloadHash": "67c4be3dea81dc0f098a4da3ddfbea7e4d2e09c7020f91a4ca95170715f05e39",
+          "sha256": "9048570cb396f4a32564b200a58ae05768332243f42a6de2b835ef63eae2ad7c",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.1483750000006694,
+            "acquisition": 377.924500000001,
+            "apiAndSerialization": 2034.8023329999996,
+            "endToEnd": 2415.8752080000013
+          },
+          "receipt": {
+            "id": "incarta:b7c106cc-67a6-4f1d-812e-e272d8866868",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a4ca20d23cda97435b",
+            "status": "completed",
+            "observation": {
+              "evidence": "Tuas traffic view 4712 clearly shows multiple vehicles on the right-hand roadway, including two dark cars and a motorcycle in the mid-ground, with additional vehicles further back. The vehicles are unobstructed and in strong contrast against the road surface.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "67c4be3dea81dc0f098a4da3ddfbea7e4d2e09c7020f91a4ca95170715f05e39",
+            "input_bytes": 338803,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2894,
+              "input_tokens_details": {
+                "cached_tokens": 2853
+              },
+              "output_tokens": 359,
+              "output_tokens_details": {
+                "reasoning_tokens": 287
+              },
+              "total_tokens": 3253
+            },
+            "estimated_cost_microdollars": 196,
+            "latency_ms": 1837
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.9910613656994813
+    },
+    {
+      "id": "usgs-water-in-overland-flow-north-of-cr-1000-n-nr-decatur",
+      "query": "Can I see any vehicles at Overland Flow North of Cr 1000 N nr Decatur Field?",
+      "provider": "U.S. Geological Survey",
+      "sourceTime": "2026-12-03T01:05:31.000Z",
+      "sha256": "d6424983b9aaf98ba002ed813a5b487cabf48c29e2400032f134d5d5d60bb8cf",
+      "number": 10,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:10:56.220Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "a9e2290f48b0a3b58835b7802a96592ad629a1affb33d794704f5da1eec42549",
+          "sha256": "d6424983b9aaf98ba002ed813a5b487cabf48c29e2400032f134d5d5d60bb8cf",
+          "sourceTime": "2026-12-03T01:05:31.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 3.578750000000582,
+            "acquisition": 233.67874999999913,
+            "apiAndSerialization": 2239.2776250000024,
+            "endToEnd": 2476.535125000002
+          },
+          "receipt": {
+            "id": "incarta:dc2c8013-4e9c-4e60-ac42-1aad1d214579",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a23eac6944054141b8",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Overland Flow North of Cr 1000 N nr Decatur Field frame shows a dark, grainy field with a bright glare at lower right and no discernible vehicle shape or size in view.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "a9e2290f48b0a3b58835b7802a96592ad629a1affb33d794704f5da1eec42549",
+            "input_bytes": 51494,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 573,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 726,
+              "output_tokens_details": {
+                "reasoning_tokens": 660
+              },
+              "total_tokens": 1299
+            },
+            "estimated_cost_microdollars": 421,
+            "latency_ms": 2093
+          }
+        },
+        "direct": {
+          "payloadHash": "a9e2290f48b0a3b58835b7802a96592ad629a1affb33d794704f5da1eec42549",
+          "sha256": "d6424983b9aaf98ba002ed813a5b487cabf48c29e2400032f134d5d5d60bb8cf",
+          "sourceTime": "2026-12-03T01:05:31.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 2.3444999999992433,
+            "acquisition": 364.25795899999866,
+            "apiAndSerialization": 2346.3947499999995,
+            "endToEnd": 2712.9972089999974
+          },
+          "receipt": {
+            "id": "incarta:e274a22d-0cab-4023-b11e-2e364744f029",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a5c32ecd5fff9d4c63",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Overland Flow North of Cr 1000 N nr Decatur Field frame shows dark ground at night with no visible vehicle shape, only distant small lights and a bright flare at the lower right.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "a9e2290f48b0a3b58835b7802a96592ad629a1affb33d794704f5da1eec42549",
+            "input_bytes": 51494,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 573,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 802,
+              "output_tokens_details": {
+                "reasoning_tokens": 741
+              },
+              "total_tokens": 1375
+            },
+            "estimated_cost_microdollars": 443,
+            "latency_ms": 2205
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.0954810136197826
+    },
+    {
+      "id": "bc-792",
+      "query": "Can I see distant scenery clearly at Hwy 1 at West Shore Parkway southbound?",
+      "provider": "DriveBC",
+      "sourceTime": "2026-12-03T01:07:39.000Z",
+      "sha256": "613f9f9fe3ffc58d4b5639ec7d37f65bab4a5dcb550a952ac284207117393191",
+      "number": 12,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:10:58.594Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "f3195a8b4d40bc83cd68816458590f66389cb279ed268d036264744dfaa465e6",
+          "sha256": "613f9f9fe3ffc58d4b5639ec7d37f65bab4a5dcb550a952ac284207117393191",
+          "sourceTime": "2026-12-03T01:07:39.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.494249999999738,
+            "acquisition": 481.0955409999988,
+            "apiAndSerialization": 1780.8220419999998,
+            "endToEnd": 2266.4118329999983
+          },
+          "receipt": {
+            "id": "incarta:76e14028-92cb-47ef-8dc9-ca652a9f5a10",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a45a88dd8b46304a5d",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Hwy 1 at West Shore Parkway southbound view is a dark nighttime highway scene with wet-road glare from vehicle and street lights, and no distant scenery is visibly discernible beyond the road.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "f3195a8b4d40bc83cd68816458590f66389cb279ed268d036264744dfaa465e6",
+            "input_bytes": 60385,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 704,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 572,
+              "output_tokens_details": {
+                "reasoning_tokens": 507
+              },
+              "total_tokens": 1276
+            },
+            "estimated_cost_microdollars": 357,
+            "latency_ms": 1636
+          }
+        },
+        "direct": {
+          "payloadHash": "f3195a8b4d40bc83cd68816458590f66389cb279ed268d036264744dfaa465e6",
+          "sha256": "613f9f9fe3ffc58d4b5639ec7d37f65bab4a5dcb550a952ac284207117393191",
+          "sourceTime": "2026-12-03T01:07:39.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 3.2877499999995052,
+            "acquisition": 175.6034580000014,
+            "apiAndSerialization": 3838.989749999997,
+            "endToEnd": 4017.880957999998
+          },
+          "receipt": {
+            "id": "incarta:2ecaa62c-6a91-4cd4-b362-68dd9479550d",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a86c4f816f7cad4f47",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Hwy 1 at West Shore Parkway southbound view shows a dark, wet night highway dominated by vehicle light reflections, with no distant scenery clearly visible.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "f3195a8b4d40bc83cd68816458590f66389cb279ed268d036264744dfaa465e6",
+            "input_bytes": 60385,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 704,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 919,
+              "output_tokens_details": {
+                "reasoning_tokens": 867
+              },
+              "total_tokens": 1623
+            },
+            "estimated_cost_microdollars": 530,
+            "latency_ms": 3673
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.772793849510404
+    },
+    {
+      "id": "fi-c0350502",
+      "query": "Are lane markings visible at vt13 Ostolahti · view 2?",
+      "provider": "Fintraffic",
+      "sourceTime": "2026-12-03T01:06:13.000Z",
+      "sha256": "673cd9fe9e69267c4c188015ffa9c64445b263e5c1991919b0b3eaa4c2a24419",
+      "number": 13,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:11:00.678Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "ff3fa3b81f0342e219319918d08f2182981399e85d1e70160ec10b028fe0a482",
+          "sha256": "673cd9fe9e69267c4c188015ffa9c64445b263e5c1991919b0b3eaa4c2a24419",
+          "sourceTime": "2026-12-03T01:06:13.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 1.7162500000013097,
+            "acquisition": 148.26658300000054,
+            "apiAndSerialization": 2183.9610829999983,
+            "endToEnd": 2333.943916
+          },
+          "receipt": {
+            "id": "incarta:a6394b87-dd8f-48e9-af01-ee71065eab1a",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a6808f73d3f54d4e57",
+            "status": "completed",
+            "observation": {
+              "evidence": "vt13 Ostolahti · view 2 shows a wet road with clearly visible double solid center lines and dashed edge markings. The bright markings contrast with the dark asphalt across the foreground and into the distance.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "ff3fa3b81f0342e219319918d08f2182981399e85d1e70160ec10b028fe0a482",
+            "input_bytes": 321513,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1403,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 472,
+              "output_tokens_details": {
+                "reasoning_tokens": 410
+              },
+              "total_tokens": 1875
+            },
+            "estimated_cost_microdollars": 361,
+            "latency_ms": 2027
+          }
+        },
+        "cache": {
+          "payloadHash": "ff3fa3b81f0342e219319918d08f2182981399e85d1e70160ec10b028fe0a482",
+          "sha256": "673cd9fe9e69267c4c188015ffa9c64445b263e5c1991919b0b3eaa4c2a24419",
+          "sourceTime": "2026-12-03T01:06:13.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.9697500000002037,
+            "acquisition": 652.2056250000023,
+            "apiAndSerialization": 1878.635374999998,
+            "endToEnd": 2533.8107500000006
+          },
+          "receipt": {
+            "id": "incarta:03ec30b2-20f1-466e-8786-56ca36d532b1",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a914da741f95b340b1",
+            "status": "completed",
+            "observation": {
+              "evidence": "vt13 Ostolahti · view 2 shows bright white double solid and dashed lane markings across the wet road, clearly visible in the foreground and continuing into the distance.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "ff3fa3b81f0342e219319918d08f2182981399e85d1e70160ec10b028fe0a482",
+            "input_bytes": 321513,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1403,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 398,
+              "output_tokens_details": {
+                "reasoning_tokens": 343
+              },
+              "total_tokens": 1801
+            },
+            "estimated_cost_microdollars": 324,
+            "latency_ms": 1705
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.9211200623408831
+    },
+    {
+      "id": "sg-2702",
+      "query": "Are lane markings visible at Woodlands traffic view 2702?",
+      "provider": "Singapore LTA",
+      "sourceTime": "2026-12-03T01:06:19.000Z",
+      "sha256": "b565e6c23363b43032fd9b2cabf1b25a05eefa6633df0e4a5b34c604f2a17aca",
+      "number": 14,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:11:01.410Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "4faf3ba23dc9251176be14526bb619a856d1ff86314400ae8cba75c196f6a2bf",
+          "sha256": "b565e6c23363b43032fd9b2cabf1b25a05eefa6633df0e4a5b34c604f2a17aca",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.5649999999986903,
+            "acquisition": 317.2330000000002,
+            "apiAndSerialization": 1883.457792000001,
+            "endToEnd": 2203.255792
+          },
+          "receipt": {
+            "id": "incarta:9c48ddc6-7241-4d49-b8bc-511c4d4264c4",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1a74c8533b383b24285",
+            "status": "completed",
+            "observation": {
+              "evidence": "Woodlands traffic view 2702 shows white dashed lane markings clearly along the foreground BKE carriageway, with contrast against the dark asphalt despite distant haze. No other camera is provided for comparison, so this unobstructed foreground marking is the separating visible feature.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "4faf3ba23dc9251176be14526bb619a856d1ff86314400ae8cba75c196f6a2bf",
+            "input_bytes": 286981,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2893,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 545,
+              "output_tokens_details": {
+                "reasoning_tokens": 470
+              },
+              "total_tokens": 3438
+            },
+            "estimated_cost_microdollars": 562,
+            "latency_ms": 1639
+          }
+        },
+        "direct": {
+          "payloadHash": "4faf3ba23dc9251176be14526bb619a856d1ff86314400ae8cba75c196f6a2bf",
+          "sha256": "b565e6c23363b43032fd9b2cabf1b25a05eefa6633df0e4a5b34c604f2a17aca",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.315583000003244,
+            "acquisition": 997.1289169999982,
+            "apiAndSerialization": 1739.3883749999986,
+            "endToEnd": 2738.832875
+          },
+          "receipt": {
+            "id": "incarta:f56c8d3b-bdba-488d-8661-2097b52216e3",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1aab7216a5284704f3a",
+            "status": "completed",
+            "observation": {
+              "evidence": "Woodlands traffic view 2702 shows white dashed lane markings and directional arrows on the BKE carriageway on the left. The markings remain distinct despite vehicle traffic and distance.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "4faf3ba23dc9251176be14526bb619a856d1ff86314400ae8cba75c196f6a2bf",
+            "input_bytes": 286981,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2893,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 454,
+              "output_tokens_details": {
+                "reasoning_tokens": 398
+              },
+              "total_tokens": 3347
+            },
+            "estimated_cost_microdollars": 517,
+            "latency_ms": 1566
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.2430843867265322
+    },
+    {
+      "id": "tfl-00001-09616",
+      "query": "Are lane markings visible at Seven Sisters Rd/St Ann?",
+      "provider": "Transport for London",
+      "sourceTime": "2026-12-03T01:06:42.000Z",
+      "sha256": "4ffbbd04b2db99f02186b45f73f67dbfa330e21c9007a1ce9bdd1d89653821a9",
+      "number": 15,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:11:04.879Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "99c8b47380039402832fa62c9c7a1900ebc0df36bf1055855e809ca68bf5d149",
+          "sha256": "4ffbbd04b2db99f02186b45f73f67dbfa330e21c9007a1ce9bdd1d89653821a9",
+          "sourceTime": "2026-12-03T01:06:42.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 5.723667000002024,
+            "acquisition": 537.2812909999993,
+            "apiAndSerialization": 1484.3555000000015,
+            "endToEnd": 2027.3604580000028
+          },
+          "receipt": {
+            "id": "incarta:0d5760bb-b950-4653-8781-c38fa1a3f691",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1aa32922edbba804066",
+            "status": "completed",
+            "observation": {
+              "evidence": "At Seven Sisters Rd/St Ann, white dashed lane markings and a '20' road marking are visible on the wet road surface under street lighting.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "99c8b47380039402832fa62c9c7a1900ebc0df36bf1055855e809ca68bf5d149",
+            "input_bytes": 19008,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 320,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 438,
+              "output_tokens_details": {
+                "reasoning_tokens": 388
+              },
+              "total_tokens": 758
+            },
+            "estimated_cost_microdollars": 236,
+            "latency_ms": 1331
+          }
+        },
+        "cache": {
+          "payloadHash": "99c8b47380039402832fa62c9c7a1900ebc0df36bf1055855e809ca68bf5d149",
+          "sha256": "4ffbbd04b2db99f02186b45f73f67dbfa330e21c9007a1ce9bdd1d89653821a9",
+          "sourceTime": "2026-12-03T01:06:42.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.853417000002082,
+            "acquisition": 257.11958299999606,
+            "apiAndSerialization": 1541.8754580000023,
+            "endToEnd": 1802.8484580000004
+          },
+          "receipt": {
+            "id": "incarta:5f9a7ef1-8133-4d50-b2d1-0a6cfca90a16",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1ac8fc78a6626bf4ea0",
+            "status": "completed",
+            "observation": {
+              "evidence": "Seven Sisters Rd/St Ann shows a wet road under night lighting with clearly visible white dashed lane markings and a painted '20' in a circle on the left side of the road.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "99c8b47380039402832fa62c9c7a1900ebc0df36bf1055855e809ca68bf5d149",
+            "input_bytes": 19008,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 320,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 417,
+              "output_tokens_details": {
+                "reasoning_tokens": 356
+              },
+              "total_tokens": 737
+            },
+            "estimated_cost_microdollars": 241,
+            "latency_ms": 1407
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.1245318201891834
+    },
+    {
+      "id": "tfl-00001-09722",
+      "query": "Can I see the road surface clearly at Holloway Rd S of Hornsey Rd?",
+      "provider": "Transport for London",
+      "sourceTime": "2026-12-03T01:06:51.000Z",
+      "sha256": "06ee083e75c791e686fb7276b824773edab72fb299f8f6b6727fea3039a9ea33",
+      "number": 16,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:11:05.547Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "b49ac4854ee162efe5238b9fb3392e86af067065e53e03cb7c735f31da48adf7",
+          "sha256": "06ee083e75c791e686fb7276b824773edab72fb299f8f6b6727fea3039a9ea33",
+          "sourceTime": "2026-12-03T01:06:51.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 3.753375000000233,
+            "acquisition": 272.9795830000003,
+            "apiAndSerialization": 1733.4589169999963,
+            "endToEnd": 2010.1918749999968
+          },
+          "receipt": {
+            "id": "incarta:97453ef7-d483-43d4-ac09-f0d2581b7944",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1ab62b51b526e6e44cf",
+            "status": "completed",
+            "observation": {
+              "evidence": "Holloway Rd S of Hornsey Rd shows a wet road at night, but bright headlight glare and reflections obscure the surface detail, so it is not clearly visible.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "b49ac4854ee162efe5238b9fb3392e86af067065e53e03cb7c735f31da48adf7",
+            "input_bytes": 21305,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 329,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 430,
+              "output_tokens_details": {
+                "reasoning_tokens": 370
+              },
+              "total_tokens": 759
+            },
+            "estimated_cost_microdollars": 233,
+            "latency_ms": 1589
+          }
+        },
+        "direct": {
+          "payloadHash": "b49ac4854ee162efe5238b9fb3392e86af067065e53e03cb7c735f31da48adf7",
+          "sha256": "06ee083e75c791e686fb7276b824773edab72fb299f8f6b6727fea3039a9ea33",
+          "sourceTime": "2026-12-03T01:06:51.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.254874999998719,
+            "acquisition": 178.44737500000338,
+            "apiAndSerialization": 2561.2496669999964,
+            "endToEnd": 2743.9519169999985
+          },
+          "receipt": {
+            "id": "incarta:f4a859df-313c-43d7-a341-1ad2c68766d5",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1aebfe225577b744b84",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Holloway Rd S of Hornsey Rd frame shows a dark, wet road at night with bright reflections and glare obscuring surface detail. The road surface is not clearly visible despite filling the frame.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "b49ac4854ee162efe5238b9fb3392e86af067065e53e03cb7c735f31da48adf7",
+            "input_bytes": 21305,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 329,
+              "input_tokens_details": {
+                "cached_tokens": 293
+              },
+              "output_tokens": 811,
+              "output_tokens_details": {
+                "reasoning_tokens": 746
+              },
+              "total_tokens": 1140
+            },
+            "estimated_cost_microdollars": 411,
+            "latency_ms": 2426
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.36501990239116
+    },
+    {
+      "id": "fi-c1053502",
+      "query": "Are there trees beside the road at kt44 Juonikylä · view 2?",
+      "provider": "Fintraffic",
+      "sourceTime": "2026-12-03T01:05:38.000Z",
+      "sha256": "1a5c6fb495403d1b3b1e9e6c15700ea3657f4e8adbdb2f451efc571409d9d32e",
+      "number": 17,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:11:06.353Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "8a89270889d8e188d0ad8e101a200c194efc1d8bd963f3ad2cf8901ecc7b7556",
+          "sha256": "1a5c6fb495403d1b3b1e9e6c15700ea3657f4e8adbdb2f451efc571409d9d32e",
+          "sourceTime": "2026-12-03T01:05:38.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 2.5476250000028813,
+            "acquisition": 149.66858299999876,
+            "apiAndSerialization": 2777.225457999997,
+            "endToEnd": 2929.441665999999
+          },
+          "receipt": {
+            "id": "incarta:1122a71f-a153-432a-b6c9-15183b6f4a48",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1adcec499cb5a1a420a",
+            "status": "completed",
+            "observation": {
+              "evidence": "The kt44 Juonikylä · view 2 frame shows a dark, wet road at night partly obscured by grey blocks, with no distinctly identifiable trees beside the road.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "8a89270889d8e188d0ad8e101a200c194efc1d8bd963f3ad2cf8901ecc7b7556",
+            "input_bytes": 233602,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1411,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 801,
+              "output_tokens_details": {
+                "reasoning_tokens": 743
+              },
+              "total_tokens": 2212
+            },
+            "estimated_cost_microdollars": 542,
+            "latency_ms": 2609
+          }
+        },
+        "cache": {
+          "payloadHash": "8a89270889d8e188d0ad8e101a200c194efc1d8bd963f3ad2cf8901ecc7b7556",
+          "sha256": "1a5c6fb495403d1b3b1e9e6c15700ea3657f4e8adbdb2f451efc571409d9d32e",
+          "sourceTime": "2026-12-03T01:05:38.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 3.7224589999968885,
+            "acquisition": 288.5085410000029,
+            "apiAndSerialization": 2332.6708750000034,
+            "endToEnd": 2624.901875000003
+          },
+          "receipt": {
+            "id": "incarta:545bb4bf-e882-4a3c-a0e7-4387988252b1",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1af8ea8678e9b8e487c",
+            "status": "completed",
+            "observation": {
+              "evidence": "The kt44 Juonikylä · view 2 frame shows a dark wet road at night with large gray obstructions and bright glare. Only indistinct dark foliage at the lower left is visible beside the road, with no clearly identifiable trees.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "8a89270889d8e188d0ad8e101a200c194efc1d8bd963f3ad2cf8901ecc7b7556",
+            "input_bytes": 233602,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1411,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 768,
+              "output_tokens_details": {
+                "reasoning_tokens": 693
+              },
+              "total_tokens": 2179
+            },
+            "estimated_cost_microdollars": 510,
+            "latency_ms": 2177
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.1160194953954212
+    },
+    {
+      "id": "fi-c0170209",
+      "query": "Can I see any vehicles at vt4 Järvenpää Isokytö · road surface?",
+      "provider": "Fintraffic",
+      "sourceTime": "2026-12-03T01:06:35.000Z",
+      "sha256": "cbd3e3a9ebebd792d3929c2f8017e66caecad5de0a3227cc323d9b6bafcc844a",
+      "number": 18,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:11:08.710Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "dbd10efd664e89f13f63d1ad4ba1e3b2d9fc457849b9385742a6c78ce4167670",
+          "sha256": "cbd3e3a9ebebd792d3929c2f8017e66caecad5de0a3227cc323d9b6bafcc844a",
+          "sourceTime": "2026-12-03T01:06:35.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 8.408542000004672,
+            "acquisition": 280.11824999999953,
+            "apiAndSerialization": 1962.8045409999977,
+            "endToEnd": 2251.331333000002
+          },
+          "receipt": {
+            "id": "incarta:2f2434cc-2a6a-4f01-8328-cfca10b7d52d",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1ae2f3f732f680144a2",
+            "status": "completed",
+            "observation": {
+              "evidence": "vt4 Järvenpää Isokytö · road surface shows a dark, grainy road surface with a white line and diagonal light streaks, but no distinct vehicle shape.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "dbd10efd664e89f13f63d1ad4ba1e3b2d9fc457849b9385742a6c78ce4167670",
+            "input_bytes": 271647,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1416,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 596,
+              "output_tokens_details": {
+                "reasoning_tokens": 534
+              },
+              "total_tokens": 2012
+            },
+            "estimated_cost_microdollars": 440,
+            "latency_ms": 1776
+          }
+        },
+        "direct": {
+          "payloadHash": "dbd10efd664e89f13f63d1ad4ba1e3b2d9fc457849b9385742a6c78ce4167670",
+          "sha256": "cbd3e3a9ebebd792d3929c2f8017e66caecad5de0a3227cc323d9b6bafcc844a",
+          "sourceTime": "2026-12-03T01:06:35.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.027833000000101,
+            "acquisition": 118.68224999999802,
+            "apiAndSerialization": 1968.0947089999972,
+            "endToEnd": 2090.8047919999954
+          },
+          "receipt": {
+            "id": "incarta:3decd6da-a942-4942-a710-9916b86aa44f",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b027b096216f544f04",
+            "status": "completed",
+            "observation": {
+              "evidence": "The vt4 Järvenpää Isokytö · road surface frame shows only dark asphalt with white lane markings and faint diagonal streaks, with no vehicle shape visible. No vehicle is discernible at readable size or contrast.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "dbd10efd664e89f13f63d1ad4ba1e3b2d9fc457849b9385742a6c78ce4167670",
+            "input_bytes": 271647,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 1416,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 408,
+              "output_tokens_details": {
+                "reasoning_tokens": 337
+              },
+              "total_tokens": 1824
+            },
+            "estimated_cost_microdollars": 346,
+            "latency_ms": 1693
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.9286970608692691
+    },
+    {
+      "id": "tfl-00002-00434",
+      "query": "Are lane markings visible at A200 Jamaica Road?",
+      "provider": "Transport for London",
+      "sourceTime": "2026-12-03T01:06:53.000Z",
+      "sha256": "788fe434a1f244fb3e8eb5d5edfa8b1c65813c015d7c6bd7fc16e6ecb9341e3a",
+      "number": 19,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:11:10.302Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "d405ad8eb73f2b91a1686e18508e3c4888d622a9fbf6aec62bf594804c6ba83f",
+          "sha256": "788fe434a1f244fb3e8eb5d5edfa8b1c65813c015d7c6bd7fc16e6ecb9341e3a",
+          "sourceTime": "2026-12-03T01:06:53.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 6.8620000000009895,
+            "acquisition": 178.02929199999926,
+            "apiAndSerialization": 1549.121291000003,
+            "endToEnd": 1734.0125830000034
+          },
+          "receipt": {
+            "id": "incarta:a9edd7dd-55d2-427a-bb85-00e28475d6be",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1af6e78b916c1444441",
+            "status": "completed",
+            "observation": {
+              "evidence": "A200 Jamaica Road shows white lane arrows and dashed lines on the wet road surface in the foreground and centre, clearly visible at night.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "d405ad8eb73f2b91a1686e18508e3c4888d622a9fbf6aec62bf594804c6ba83f",
+            "input_bytes": 24596,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 318,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 374,
+              "output_tokens_details": {
+                "reasoning_tokens": 326
+              },
+              "total_tokens": 692
+            },
+            "estimated_cost_microdollars": 219,
+            "latency_ms": 1386
+          }
+        },
+        "cache": {
+          "payloadHash": "d405ad8eb73f2b91a1686e18508e3c4888d622a9fbf6aec62bf594804c6ba83f",
+          "sha256": "788fe434a1f244fb3e8eb5d5edfa8b1c65813c015d7c6bd7fc16e6ecb9341e3a",
+          "sourceTime": "2026-12-03T01:06:53.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.2194579999995767,
+            "acquisition": 242.56858300000022,
+            "apiAndSerialization": 1491.8464590000003,
+            "endToEnd": 1737.6345000000001
+          },
+          "receipt": {
+            "id": "incarta:d5879346-ba3c-4586-8aba-77175f18b21b",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b1b15ef5c1550142af",
+            "status": "completed",
+            "observation": {
+              "evidence": "A200 Jamaica Road shows white lane lines and directional arrows clearly on the wet road in the foreground, despite nighttime reflections.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "d405ad8eb73f2b91a1686e18508e3c4888d622a9fbf6aec62bf594804c6ba83f",
+            "input_bytes": 24596,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 318,
+              "input_tokens_details": {
+                "cached_tokens": 293
+              },
+              "output_tokens": 391,
+              "output_tokens_details": {
+                "reasoning_tokens": 343
+              },
+              "total_tokens": 709
+            },
+            "estimated_cost_microdollars": 200,
+            "latency_ms": 1318
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.9979156048064212
+    },
+    {
+      "id": "bc-957",
+      "query": "Can I see the road surface clearly at Prince George eastbound?",
+      "provider": "DriveBC",
+      "sourceTime": "2026-12-03T01:06:24.000Z",
+      "sha256": "3022494d909aeae423a699778426598941dc8b55fd519f9732fa5d01ab3b2b18",
+      "number": 20,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:11:11.908Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "b3eb4ba7a2c15552f639346495e358a38fe0412a4158d89eb55b84e5eb6fb433",
+          "sha256": "3022494d909aeae423a699778426598941dc8b55fd519f9732fa5d01ab3b2b18",
+          "sourceTime": "2026-12-03T01:06:24.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 7.27166600000055,
+            "acquisition": 277.4459999999963,
+            "apiAndSerialization": 1991.6888340000005,
+            "endToEnd": 2276.4064999999973
+          },
+          "receipt": {
+            "id": "incarta:ad30b6fb-982f-44c5-8d73-c354a36bcc97",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b2727af58219354895",
+            "status": "completed",
+            "observation": {
+              "evidence": "The Prince George eastbound view shows wet paved lanes and white markings across a wide, unobstructed frame. Snow is mainly on the shoulders, leaving the road surface itself visible despite nighttime lighting.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "b3eb4ba7a2c15552f639346495e358a38fe0412a4158d89eb55b84e5eb6fb433",
+            "input_bytes": 68500,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 694,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 469,
+              "output_tokens_details": {
+                "reasoning_tokens": 408
+              },
+              "total_tokens": 1163
+            },
+            "estimated_cost_microdollars": 289,
+            "latency_ms": 1819
+          }
+        },
+        "direct": {
+          "skip": "missing fresh frame"
+        }
+      },
+      "matched": false
+    },
+    {
+      "id": "es-1659",
+      "query": "Are lane markings visible at EX-A1 km 9.55 toward Navalmoral?",
+      "provider": "Dirección General de Tráfico",
+      "sourceTime": "2026-12-03T01:04:16.000Z",
+      "sha256": "564fb697db020d06fb025808e3eb45c3dd802ce93e754aa98a54df50ce6537f0",
+      "number": 23,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:11:14.436Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "7f9cc7dc91a9006e8f9b51745568268f66c1d109f95eb5b3e747ff70317c3b5b",
+          "sha256": "564fb697db020d06fb025808e3eb45c3dd802ce93e754aa98a54df50ce6537f0",
+          "sourceTime": "2026-12-03T01:04:16.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 5.064875000003667,
+            "acquisition": 153.44637499999953,
+            "apiAndSerialization": 2498.5700419999994,
+            "endToEnd": 2657.0812920000026
+          },
+          "receipt": {
+            "id": "incarta:0c75c4d0-0099-4ea5-b5e5-d38c9cdf9fe6",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b40b5b9c94bd944c11",
+            "status": "completed",
+            "observation": {
+              "evidence": "In the EX-A1 km 9.55 toward Navalmoral frame the road is heavily fog-obscured with only bright reflector and headlight dots curving through glare. No painted lane markings are discernible on the visible road surface.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "7f9cc7dc91a9006e8f9b51745568268f66c1d109f95eb5b3e747ff70317c3b5b",
+            "input_bytes": 155816,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 726,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 582,
+              "output_tokens_details": {
+                "reasoning_tokens": 510
+              },
+              "total_tokens": 1308
+            },
+            "estimated_cost_microdollars": 348,
+            "latency_ms": 2351
+          }
+        },
+        "cache": {
+          "payloadHash": "7f9cc7dc91a9006e8f9b51745568268f66c1d109f95eb5b3e747ff70317c3b5b",
+          "sha256": "564fb697db020d06fb025808e3eb45c3dd802ce93e754aa98a54df50ce6537f0",
+          "sourceTime": "2026-12-03T01:04:16.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 3.24199999999837,
+            "acquisition": 282.25216699999874,
+            "apiAndSerialization": 1692.987165999999,
+            "endToEnd": 1978.481332999996
+          },
+          "receipt": {
+            "id": "incarta:79e4441b-baaf-40f3-a721-4c3576c3b500",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b62374dae264404d3f",
+            "status": "completed",
+            "observation": {
+              "evidence": "The EX-A1 km 9.55 toward Navalmoral frame shows heavy fog and bright roadside lights along a curved road, but no discernible painted lane markings on the road surface.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "7f9cc7dc91a9006e8f9b51745568268f66c1d109f95eb5b3e747ff70317c3b5b",
+            "input_bytes": 155816,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 726,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 533,
+              "output_tokens_details": {
+                "reasoning_tokens": 470
+              },
+              "total_tokens": 1259
+            },
+            "estimated_cost_microdollars": 340,
+            "latency_ms": 1547
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.342990326813464
+    },
+    {
+      "id": "tfl-00002-00343",
+      "query": "Is the foreground well lit at A2 Kidbrooke Junction?",
+      "provider": "Transport for London",
+      "sourceTime": "2026-12-03T01:07:07.000Z",
+      "sha256": "a12197d66ec351c3353b5fa34ae80ae4b77662b706db9ac257577d079ecbd8e9",
+      "number": 22,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:11:13.774Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "0c408d5efb31c6432cf078a7b73e26b9daa0fbbd76b327a325d32a4fce1d52f4",
+          "sha256": "a12197d66ec351c3353b5fa34ae80ae4b77662b706db9ac257577d079ecbd8e9",
+          "sourceTime": "2026-12-03T01:07:07.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.6097090000039316,
+            "acquisition": 324.32474999999977,
+            "apiAndSerialization": 1854.7917499999967,
+            "endToEnd": 2181.7262090000004
+          },
+          "receipt": {
+            "id": "incarta:559db887-2fb6-47f2-8ffd-ff23a8b7a64b",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b3c82957b33b28481e",
+            "status": "completed",
+            "observation": {
+              "evidence": "At A2 Kidbrooke Junction, the foreground road surface and white lane markings are clearly visible under street lighting, with bright reflections on the wet asphalt.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "0c408d5efb31c6432cf078a7b73e26b9daa0fbbd76b327a325d32a4fce1d52f4",
+            "input_bytes": 25781,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 323,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 573,
+              "output_tokens_details": {
+                "reasoning_tokens": 521
+              },
+              "total_tokens": 896
+            },
+            "estimated_cost_microdollars": 319,
+            "latency_ms": 1708
+          }
+        },
+        "direct": {
+          "payloadHash": "0c408d5efb31c6432cf078a7b73e26b9daa0fbbd76b327a325d32a4fce1d52f4",
+          "sha256": "a12197d66ec351c3353b5fa34ae80ae4b77662b706db9ac257577d079ecbd8e9",
+          "sourceTime": "2026-12-03T01:07:07.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 3.052125000001979,
+            "acquisition": 549.9213749999981,
+            "apiAndSerialization": 3034.714874999998,
+            "endToEnd": 3587.688374999998
+          },
+          "receipt": {
+            "id": "incarta:19a42e92-7766-4ff2-b1c3-bfbb43f5e9df",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b7272b593a3cf149cd",
+            "status": "completed",
+            "observation": {
+              "evidence": "A2 Kidbrooke Junction shows the foreground carriageway with visible A2 lane markings and bright reflections on the wet surface. The road markings and surface are discernible in the lower frame.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "0c408d5efb31c6432cf078a7b73e26b9daa0fbbd76b327a325d32a4fce1d52f4",
+            "input_bytes": 25781,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 323,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 864,
+              "output_tokens_details": {
+                "reasoning_tokens": 801
+              },
+              "total_tokens": 1187
+            },
+            "estimated_cost_microdollars": 465,
+            "latency_ms": 2896
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.6444264913719049
+    },
+    {
+      "id": "sg-2701",
+      "query": "Are lane markings visible at Woodlands traffic view 2701?",
+      "provider": "Singapore LTA",
+      "sourceTime": "2026-12-03T01:06:19.000Z",
+      "sha256": "bafe72ff4987398f59de3145636cd6f52ff2d3050ee0bcd3fd57df0c4cc93739",
+      "number": 21,
+      "order": [
+        "direct",
+        "cache"
+      ],
+      "startedUTC": "2026-12-03T01:11:13.053Z",
+      "arms": {
+        "direct": {
+          "payloadHash": "2991effe136c0be355eb91cfcca61f69c0b78e0043667212f37d8443dd4d04ee",
+          "sha256": "bafe72ff4987398f59de3145636cd6f52ff2d3050ee0bcd3fd57df0c4cc93739",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 1.2900829999998678,
+            "acquisition": 714.0376670000041,
+            "apiAndSerialization": 3041.309000000001,
+            "endToEnd": 3756.636750000005
+          },
+          "receipt": {
+            "id": "incarta:85641204-c192-4f2d-9f37-ade22aef5977",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b4d459e8993bff445d",
+            "status": "completed",
+            "observation": {
+              "evidence": "Woodlands traffic view 2701 shows the multi-lane roadway in a large diagonal view, with pale lane dividers visible running between the rows of vehicles.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "2991effe136c0be355eb91cfcca61f69c0b78e0043667212f37d8443dd4d04ee",
+            "input_bytes": 226141,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2893,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 790,
+              "output_tokens_details": {
+                "reasoning_tokens": 737
+              },
+              "total_tokens": 3683
+            },
+            "estimated_cost_microdollars": 685,
+            "latency_ms": 2875
+          }
+        },
+        "cache": {
+          "payloadHash": "2991effe136c0be355eb91cfcca61f69c0b78e0043667212f37d8443dd4d04ee",
+          "sha256": "bafe72ff4987398f59de3145636cd6f52ff2d3050ee0bcd3fd57df0c4cc93739",
+          "sourceTime": "2026-12-03T01:06:19.000Z",
+          "status": "match",
+          "ms": {
+            "routing": 2.7230840000047465,
+            "acquisition": 613.4841659999947,
+            "apiAndSerialization": 2184.7372920000053,
+            "endToEnd": 2800.9445420000047
+          },
+          "receipt": {
+            "id": "incarta:67e6dda3-be7f-4a91-9b45-c269ac637944",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b7b582b9537a11430a",
+            "status": "completed",
+            "observation": {
+              "evidence": "In Woodlands traffic view 2701, the diagonal bridge roadway shows faint white lane dividers in gaps between vehicles. The markings are small and partly obscured by traffic, but visible against the asphalt surface.",
+              "runner_up": null,
+              "selected": "A"
+            },
+            "input_sha256": "2991effe136c0be355eb91cfcca61f69c0b78e0043667212f37d8443dd4d04ee",
+            "input_bytes": 226141,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 2893,
+              "input_tokens_details": {
+                "cached_tokens": 2853
+              },
+              "output_tokens": 558,
+              "output_tokens_details": {
+                "reasoning_tokens": 495
+              },
+              "total_tokens": 3451
+            },
+            "estimated_cost_microdollars": 295,
+            "latency_ms": 2037
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 1.3412035453288882
+    },
+    {
+      "id": "caltrans-d12-i5217nostonehilldr",
+      "query": "Are lane markings visible at I-5 : (217) N/O STONEHILL DR?",
+      "provider": "Caltrans",
+      "sourceTime": "2026-12-03T01:07:08.000Z",
+      "sha256": "cae7d4297f47cc6a4c5eb24e40a2b4c3f30554d7109c2bf83e4edc6e3ea5a6c6",
+      "number": 24,
+      "order": [
+        "cache",
+        "direct"
+      ],
+      "startedUTC": "2026-12-03T01:11:19.073Z",
+      "arms": {
+        "cache": {
+          "payloadHash": "86081926c34e4d078efda19991f8fde29d3b21797056b61a5885c7d6f3b06e48",
+          "sha256": "cae7d4297f47cc6a4c5eb24e40a2b4c3f30554d7109c2bf83e4edc6e3ea5a6c6",
+          "sourceTime": "2026-12-03T01:07:08.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 3.393167000001995,
+            "acquisition": 464.3735830000005,
+            "apiAndSerialization": 1465.9574999999968,
+            "endToEnd": 1933.7242499999993
+          },
+          "receipt": {
+            "id": "incarta:2269cb61-b61a-43e8-a83b-1111a12d00d1",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1b89f0311f04eb84ddd",
+            "status": "completed",
+            "observation": {
+              "evidence": "The I-5 : (217) N/O STONEHILL DR frame is heavily blurred and out of focus, showing only bokeh vehicle lights on a dark roadway with no lane markings discernible.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "86081926c34e4d078efda19991f8fde29d3b21797056b61a5885c7d6f3b06e48",
+            "input_bytes": 30621,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 357,
+              "input_tokens_details": {
+                "cached_tokens": 165
+              },
+              "output_tokens": 380,
+              "output_tokens_details": {
+                "reasoning_tokens": 318
+              },
+              "total_tokens": 737
+            },
+            "estimated_cost_microdollars": 210,
+            "latency_ms": 1325
+          }
+        },
+        "direct": {
+          "payloadHash": "86081926c34e4d078efda19991f8fde29d3b21797056b61a5885c7d6f3b06e48",
+          "sha256": "cae7d4297f47cc6a4c5eb24e40a2b4c3f30554d7109c2bf83e4edc6e3ea5a6c6",
+          "sourceTime": "2026-12-03T01:07:08.000Z",
+          "status": "no_match",
+          "ms": {
+            "routing": 4.1588340000016615,
+            "acquisition": 136.51587499999732,
+            "apiAndSerialization": 1768.6617909999986,
+            "endToEnd": 1909.3364999999976
+          },
+          "receipt": {
+            "id": "incarta:b5409fec-f0fa-483f-a184-352b570d7111",
+            "observation_mode": "camera-comparison-v1",
+            "model": "muse-ember-1.0",
+            "response_id": "resp_6b10c1ba11cf400e5edb489a",
+            "status": "completed",
+            "observation": {
+              "evidence": "The I-5 : (217) N/O STONEHILL DR frame is heavily blurred with out-of-focus vehicle lights and no lane markings are discernible on the roadway.",
+              "runner_up": null,
+              "selected": null
+            },
+            "input_sha256": "86081926c34e4d078efda19991f8fde29d3b21797056b61a5885c7d6f3b06e48",
+            "input_bytes": 30621,
+            "media_type": "application/json",
+            "usage": {
+              "input_tokens": 357,
+              "input_tokens_details": {
+                "cached_tokens": 0
+              },
+              "output_tokens": 567,
+              "output_tokens_details": {
+                "reasoning_tokens": 510
+              },
+              "total_tokens": 924
+            },
+            "estimated_cost_microdollars": 320,
+            "latency_ms": 1626
+          }
+        }
+      },
+      "matched": true,
+      "paired_direct_over_cache": 0.9873881966366188
+    }
+  ]
+}

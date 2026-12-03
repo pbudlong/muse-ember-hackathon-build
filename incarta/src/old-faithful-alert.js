@@ -4,6 +4,9 @@ const byId=id=>document.getElementById(id);
 const subscribe=byId('subscribe'),cancel=byId('cancelAlert'),notice=byId('plumeNotice');
 let generation=0;
 let timer;
+function reportReplay(event,step){
+  window.dispatchEvent(new CustomEvent('incarta:replay',{detail:{event,clock:step.clock,timestamp:step.timestamp,verdict:step.verdict,plumeChange:step.plumeChange,responseId:step.responseId,sourceSha256:step.sourceSha256}}));
+}
 function controls(running,label) {
   subscribe.disabled=running;
   subscribe.textContent=label;
@@ -31,8 +34,10 @@ async function showStep(index,run) {
   }
   if(run!==generation)return;
   showFrame(step);
+  reportReplay('observation',step);
   if(step.verdict==='eruption_like_transition' && step.plumeChange==='sustained_expansion'){
     notice.hidden=false;
+    reportReplay('alert',step);
     byId('watchStatus').textContent='Demo alert delivered in this tab.';
     controls(false,'Replay alert');
     return;

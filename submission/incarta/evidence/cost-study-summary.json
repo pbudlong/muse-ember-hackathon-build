@@ -1,0 +1,298 @@
+{
+  "date_pacific": "2026-12-02",
+  "method": "32 natural-language requests, each repeated with nested sets of one, four and eight labeled original JPEGs. Frame order and request order were randomized with seed 109428. The same original camera frames were reused across related calls to isolate the effect of candidate count. Public production comparison code, model, reasoning and structured-output settings were used. Camera availability and the time to download frames were measured outside the comparison call.",
+  "model": "muse-ember-1.0",
+  "sources": "Permission-cleared Incarta operator catalog; on-demand freshness and JPEG checks reused unchanged. All study snapshots were collected in the same capture burst.",
+  "provider_names": [
+    "Caltrans",
+    "Dirección General de Tráfico",
+    "DriveBC",
+    "Fintraffic",
+    "Hong Kong Transport Department",
+    "National Park Service",
+    "Singapore LTA",
+    "Statens vegvesen",
+    "Transport for London",
+    "U.S. Geological Survey",
+    "Vegagerðin",
+    "Yosemite Conservancy"
+  ],
+  "catalog_countries_or_territories": [
+    "Canada",
+    "Finland",
+    "Hong Kong",
+    "Iceland",
+    "Norway",
+    "Singapore",
+    "Spain",
+    "United Kingdom",
+    "United States"
+  ],
+  "source_age_sec_at_fetch": {
+    "total": 9966.139000000001,
+    "mean": 221.47,
+    "median": 203.859,
+    "p95": 572.416,
+    "min": 4.209,
+    "max": 846.965
+  },
+  "capture_started_utc": "2026-12-03T00:49:38.416Z",
+  "capture_finished_utc": "2026-12-03T00:49:44.443Z",
+  "calls_started_utc": "2026-12-03T00:52:03.331081+00:00",
+  "calls_finished_utc": "2026-12-03T00:55:03.635153+00:00",
+  "max_parallel_calls": 3,
+  "planned_scenarios": 32,
+  "attempted_service_requests": 97,
+  "model_usage_receipts": 96,
+  "completed_structurally_valid_calls": 96,
+  "attempts_without_usage_receipt": 1,
+  "retries": 1,
+  "groups": {
+    "1": {
+      "calls": 32,
+      "input_images": 32,
+      "distinct_frame_sha256": 32,
+      "distinct_camera_sets_ignoring_order": 32,
+      "input_tokens": {
+        "total": 40919,
+        "mean": 1278.719,
+        "median": 715.0,
+        "p95": 2892,
+        "min": 300,
+        "max": 2898
+      },
+      "cached_input_tokens": 825,
+      "output_tokens": {
+        "total": 18439,
+        "mean": 576.219,
+        "median": 508.5,
+        "p95": 1165,
+        "min": 299,
+        "max": 1236
+      },
+      "reasoning_tokens": 16490,
+      "estimated_microdollars": {
+        "total": 13250,
+        "mean": 414.062,
+        "median": 389.0,
+        "p95": 681,
+        "min": 215,
+        "max": 761
+      },
+      "request_bytes": {
+        "total": 6941578,
+        "mean": 216924.312,
+        "median": 88566.0,
+        "p95": 1395764,
+        "min": 7708,
+        "max": 1867582
+      },
+      "model_latency_ms": {
+        "total": 75124,
+        "mean": 2347.625,
+        "median": 1920.5,
+        "p95": 4610,
+        "min": 1225,
+        "max": 7768
+      },
+      "wall_ms": {
+        "total": 85348,
+        "mean": 2667.125,
+        "median": 2259.5,
+        "p95": 4957,
+        "min": 1612,
+        "max": 8015
+      }
+    },
+    "4": {
+      "calls": 32,
+      "input_images": 128,
+      "distinct_frame_sha256": 43,
+      "distinct_camera_sets_ignoring_order": 32,
+      "input_tokens": {
+        "total": 143590,
+        "mean": 4487.188,
+        "median": 4689.0,
+        "p95": 9505,
+        "min": 990,
+        "max": 11001
+      },
+      "cached_input_tokens": 918,
+      "output_tokens": {
+        "total": 18321,
+        "mean": 572.531,
+        "median": 530.5,
+        "p95": 919,
+        "min": 340,
+        "max": 1306
+      },
+      "reasoning_tokens": 15926,
+      "estimated_microdollars": {
+        "total": 23447,
+        "mean": 732.719,
+        "median": 752.0,
+        "p95": 1167,
+        "min": 351,
+        "max": 1355
+      },
+      "request_bytes": {
+        "total": 25019660,
+        "mean": 781864.375,
+        "median": 489137.0,
+        "p95": 2249492,
+        "min": 84016,
+        "max": 3572612
+      },
+      "model_latency_ms": {
+        "total": 83477,
+        "mean": 2608.656,
+        "median": 2515.0,
+        "p95": 4533,
+        "min": 1637,
+        "max": 6615
+      },
+      "wall_ms": {
+        "total": 98877,
+        "mean": 3089.906,
+        "median": 2862.5,
+        "p95": 4916,
+        "min": 2025,
+        "max": 7277
+      }
+    },
+    "8": {
+      "calls": 32,
+      "input_images": 256,
+      "distinct_frame_sha256": 45,
+      "distinct_camera_sets_ignoring_order": 31,
+      "input_tokens": {
+        "total": 290144,
+        "mean": 9067,
+        "median": 7308.5,
+        "p95": 17410,
+        "min": 2403,
+        "max": 18120
+      },
+      "cached_input_tokens": 0,
+      "output_tokens": {
+        "total": 20588,
+        "mean": 643.375,
+        "median": 565.5,
+        "p95": 1132,
+        "min": 368,
+        "max": 1472
+      },
+      "reasoning_tokens": 18168,
+      "estimated_microdollars": {
+        "total": 39322,
+        "mean": 1228.812,
+        "median": 1116.5,
+        "p95": 1954,
+        "min": 527,
+        "max": 2082
+      },
+      "request_bytes": {
+        "total": 53745216,
+        "mean": 1679538,
+        "median": 976141.5,
+        "p95": 4004290,
+        "min": 379587,
+        "max": 4019819
+      },
+      "model_latency_ms": {
+        "total": 104792,
+        "mean": 3274.75,
+        "median": 3036.5,
+        "p95": 5193,
+        "min": 1876,
+        "max": 7715
+      },
+      "wall_ms": {
+        "total": 123468,
+        "mean": 3858.375,
+        "median": 3673.0,
+        "p95": 5692,
+        "min": 2288,
+        "max": 8150
+      }
+    }
+  },
+  "all": {
+    "calls": 96,
+    "input_images": 416,
+    "distinct_frame_sha256": 45,
+    "distinct_camera_sets_ignoring_order": 95,
+    "input_tokens": {
+      "total": 474653,
+      "mean": 4944.302,
+      "median": 2937.0,
+      "p95": 15911,
+      "min": 300,
+      "max": 18120
+    },
+    "cached_input_tokens": 1743,
+    "output_tokens": {
+      "total": 57348,
+      "mean": 597.375,
+      "median": 537.0,
+      "p95": 1149,
+      "min": 299,
+      "max": 1472
+    },
+    "reasoning_tokens": 50584,
+    "estimated_microdollars": {
+      "total": 76019,
+      "mean": 791.865,
+      "median": 681.0,
+      "p95": 1853,
+      "min": 215,
+      "max": 2082
+    },
+    "request_bytes": {
+      "total": 85706454,
+      "mean": 892775.562,
+      "median": 487032.0,
+      "p95": 3915213,
+      "min": 7708,
+      "max": 4019819
+    },
+    "model_latency_ms": {
+      "total": 263393,
+      "mean": 2743.677,
+      "median": 2497.5,
+      "p95": 4735,
+      "min": 1225,
+      "max": 7768
+    },
+    "wall_ms": {
+      "total": 307693,
+      "mean": 3205.135,
+      "median": 2903.0,
+      "p95": 5370,
+      "min": 1612,
+      "max": 8150
+    }
+  },
+  "usage_calculation": "Original per-response usage and the project ledger estimator: $0.10 / 1M uncached input tokens, $0.004 / 1M cached input tokens and $0.50 / 1M output tokens for all observed requests below the long-context threshold, rounded up to one microdollar per receipt. USD figures estimate model usage; transport and hosting are excluded.",
+  "latency": "model_latency_ms is measured inside the worker from immediately before the Meta request through receiving/parsing its response and recording spend. wall_ms includes the study client request and gateway overhead. Neither includes frame acquisition. p95 uses nearest rank.",
+  "scope": "Purposive balance across scene types and image counts, with repeated pictures and related questions. Measures calls at these settings and image sizes, not the traffic-weighted production bill or accuracy. No new human-labeled accuracy trials.",
+  "correctness_study": {
+    "decisions": 16,
+    "matched_visual_answer_key": 15,
+    "estimated_microdollars": 11183,
+    "relation": "Earlier distinct calls on eight park cameras with a prewritten visual answer key and some repeated layouts. The model judged a larger cost sample here without scoring accuracy."
+  },
+  "combined_cost_observation": {
+    "calls": 112,
+    "estimated_microdollars": 87202,
+    "note": "Descriptive sum of the two comparison-study receipts, not all project spend. The earlier study used blinded, cropped images and a different output instruction."
+  },
+  "project_ledger_reconciliation": {
+    "before_today_count": 88,
+    "after_today_count": 193,
+    "before_today_microdollars": 80217,
+    "after_today_microdollars": 159515,
+    "concurrent_other_count": 9,
+    "concurrent_other_microdollars": 3279
+  }
+}

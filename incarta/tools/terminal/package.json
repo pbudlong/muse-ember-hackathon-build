@@ -1,0 +1,7 @@
+{
+  "name": "incarta-demo-terminal",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node watch.cjs" },
+  "dependencies": { "playwright": "1.62.1" }
+}

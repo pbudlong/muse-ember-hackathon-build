@@ -1,0 +1,123 @@
+{
+  "request": {
+    "case": "s01-n4",
+    "scenario": 1,
+    "scene": "scenery",
+    "question": "Where can I see the clearest mountain silhouette?",
+    "frames": [
+      {
+        "id": "A",
+        "camera_id": "usgs-water-or-rogue-river-at-dodge-bridge-near-eagle-point",
+        "sha256": "81167bdc1b60208217b5d673eeab51078137a59cd90e6890c121f7412a9623f5"
+      },
+      {
+        "id": "B",
+        "camera_id": "longmire",
+        "sha256": "bad4bbb6d0fbcab4d3e4c89f0404737ca74e954881b8cbf28b8430e0b349c832"
+      },
+      {
+        "id": "C",
+        "camera_id": "yc-el-capitan",
+        "sha256": "e4fb557b95f7cf71b186c4ed4bf0bd67597e65c7edc6dc096dc98e850b276b17"
+      },
+      {
+        "id": "D",
+        "camera_id": "usgs-water-nj-millstone-river-at-blackwells-mills",
+        "sha256": "999f53dd7a76eae48125c7295ab9a41a2154457c9a6da048a0f4b4a04e75c9e2"
+      }
+    ],
+    "started": "2026-12-03T00:53:49.176087+00:00",
+    "size": 4,
+    "payload_bytes": 1621877,
+    "finished": "2026-12-03T00:53:51.708819+00:00",
+    "wall_ms": 2533,
+    "receipt": {
+      "id": "incarta:3fb37d4a-1da3-4930-96ea-2569f28cc1fb",
+      "observation_mode": "camera-comparison-v1",
+      "model": "muse-ember-1.0",
+      "response_id": "resp_6b10bd9f7a0803878c0e4888",
+      "status": "completed",
+      "observation": {
+        "evidence": "Longmire · Mount Rainier National Park shows a distinct forested mountain ridge in the upper right against a pale sky. It is larger and higher-contrast than the faint fog-obscured shapes in the El Capitan view.",
+        "runner_up": "C",
+        "selected": "B"
+      },
+      "input_sha256": "887c1290e073b9d90a833ca1813b5d52979dfbba797d3c7ef3ae84f85d2b3b09",
+      "input_bytes": 1621877,
+      "media_type": "application/json",
+      "usage": {
+        "input_tokens": 6593,
+        "input_tokens_details": {
+          "cached_tokens": 0
+        },
+        "output_tokens": 349,
+        "output_tokens_details": {
+          "reasoning_tokens": 276
+        },
+        "total_tokens": 6942
+      },
+      "estimated_cost_microdollars": 834,
+      "latency_ms": 1925
+    }
+  },
+  "input_frames": [
+    {
+      "id": "longmire",
+      "name": "Longmire",
+      "country": "United States",
+      "provider": "National Park Service",
+      "liveUrl": "https://www.nps.gov/media/webcam/view.htm?id=81B46445-1DD8-B71B-0BB0376A8482E275",
+      "source": "https://www.nps.gov/webcams-mora/longmire.jpg",
+      "time": "2026-12-03T00:49:03.000Z",
+      "clock": "captured",
+      "sha": "bad4bbb6d0fbcab4d3e4c89f0404737ca74e954881b8cbf28b8430e0b349c832",
+      "bytes": 1046720,
+      "received": "2026-12-03T00:49:40.274Z",
+      "credit": "National Park Service"
+    },
+    {
+      "id": "yc-el-capitan",
+      "name": "El Capitan",
+      "country": "United States",
+      "provider": "Yosemite Conservancy",
+      "liveUrl": "https://yosemite.org/webcams/el-capitan/",
+      "source": "https://cdn.pixelcaster.com/public.pixelcaster.com/snapshots/yosemite-turtleback/latest_1920x.jpg",
+      "time": "2026-12-03T00:48:45.000Z",
+      "clock": "published",
+      "sha": "e4fb557b95f7cf71b186c4ed4bf0bd67597e65c7edc6dc096dc98e850b276b17",
+      "bytes": 24513,
+      "received": "2026-12-03T00:49:43.159Z",
+      "credit": "Webcam by Yosemite Conservancy"
+    },
+    {
+      "id": "usgs-water-or-rogue-river-at-dodge-bridge-near-eagle-point",
+      "name": "Rogue River at Dodge Bridge near Eagle Point",
+      "country": "United States",
+      "provider": "U.S. Geological Survey",
+      "liveUrl": "https://usgs-nims-images.s3.amazonaws.com/720/OR_Rogue_River_at_Dodge_Bridge_near_Eagle_Point/OR_Rogue_River_at_Dodge_Bridge_near_Eagle_Point_newest.jpg",
+      "source": "https://usgs-nims-images.s3.amazonaws.com/720/OR_Rogue_River_at_Dodge_Bridge_near_Eagle_Point/OR_Rogue_River_at_Dodge_Bridge_near_Eagle_Point_newest.jpg",
+      "time": "2026-12-03T00:45:14.000Z",
+      "clock": "published",
+      "sha": "81167bdc1b60208217b5d673eeab51078137a59cd90e6890c121f7412a9623f5",
+      "bytes": 86575,
+      "received": "2026-12-03T00:49:43.330Z",
+      "credit": "U.S. Geological Survey"
+    },
+    {
+      "id": "usgs-water-nj-millstone-river-at-blackwells-mills",
+      "name": "Millstone River at Blackwells Mills",
+      "country": "United States",
+      "provider": "U.S. Geological Survey",
+      "liveUrl": "https://usgs-nims-images.s3.amazonaws.com/720/NJ_Millstone_River_at_Blackwells_Mills/NJ_Millstone_River_at_Blackwells_Mills_newest.jpg",
+      "source": "https://usgs-nims-images.s3.amazonaws.com/720/NJ_Millstone_River_at_Blackwells_Mills/NJ_Millstone_River_at_Blackwells_Mills_newest.jpg",
+      "time": "2026-12-03T00:45:21.000Z",
+      "clock": "published",
+      "sha": "999f53dd7a76eae48125c7295ab9a41a2154457c9a6da048a0f4b4a04e75c9e2",
+      "bytes": 58228,
+      "received": "2026-12-03T00:49:43.995Z",
+      "credit": "U.S. Geological Survey"
+    }
+  ],
+  "model": "muse-ember-1.0",
+  "cost_estimate_method": "Original per-response usage and the project ledger estimator: $0.10 / 1M uncached input tokens, $0.004 / 1M cached input tokens and $0.50 / 1M output tokens for all observed requests below the long-context threshold, rounded up to one microdollar per receipt. USD figures estimate model usage; transport and hosting are excluded."
+}
