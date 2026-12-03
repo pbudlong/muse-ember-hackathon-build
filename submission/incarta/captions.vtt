@@ -1,0 +1,167 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:00.508
+Incarta.
+
+00:00:00.508 --> 00:00:03.129
+A real-time search engine for the physical
+world.
+
+00:00:03.129 --> 00:00:05.751
+Ask what you want to see, and it
+
+00:00:05.751 --> 00:00:08.372
+finds a recent camera frame that shows it.
+
+00:00:12.180 --> 00:00:14.454
+You produce a local weather segment.
+
+00:00:14.454 --> 00:00:16.349
+It’s ten minutes to air.
+
+00:00:16.349 --> 00:00:19.381
+In Yosemite Valley, one camera shows sunlit
+granite.
+
+00:00:19.381 --> 00:00:21.655
+Another shows fog hiding the cliffs.
+
+00:00:21.655 --> 00:00:22.791
+Both are online.
+
+00:00:22.791 --> 00:00:25.065
+Which picture tells the weather story?
+
+00:00:30.180 --> 00:00:32.875
+The producer types, “Where in Yosemite can I
+
+00:00:32.875 --> 00:00:35.234
+see fog covering the cliffs right now?
+
+00:00:35.234 --> 00:00:37.592
+They know which picture the segment needs.
+
+00:00:37.592 --> 00:00:39.951
+Incarta works out which cameras to check.
+
+00:00:47.180 --> 00:00:50.501
+At three fifty-seven Pacific, three cameras
+supplied recent frames.
+
+00:00:50.501 --> 00:00:52.715
+Ember picked the Half Dome view.
+
+00:00:52.715 --> 00:00:56.773
+Look at the right-hand ridge, where the fog
+meets the granite.
+
+00:00:56.773 --> 00:01:00.094
+The producer can see exactly when the frame
+was
+
+00:01:00.094 --> 00:01:03.415
+published and open the original camera before
+using it.
+
+00:01:10.180 --> 00:01:12.407
+My daughter wants to see Old Faithful erupt.
+
+00:01:12.407 --> 00:01:14.633
+Tell me when the plume starts growing so
+
+00:01:14.633 --> 00:01:16.581
+I can show her after it starts.
+
+00:01:16.581 --> 00:01:18.530
+An eruption usually lasts just a minute
+
+00:01:18.530 --> 00:01:20.200
+and a half to five minutes.
+
+00:01:20.200 --> 00:01:22.148
+I don’t want us to miss it.
+
+00:01:29.180 --> 00:01:31.629
+I turn on the demo alert.
+
+00:01:31.629 --> 00:01:34.078
+Watch the trees behind the steam.
+
+00:01:34.078 --> 00:01:36.527
+At first the plume drifts sideways.
+
+00:01:36.527 --> 00:01:38.568
+Now a dense column rises.
+
+00:01:38.568 --> 00:01:41.425
+That saved observation triggers the alert at
+
+00:01:41.425 --> 00:01:44.283
+eleven forty-seven and twelve seconds,
+Mountain Time.
+
+00:01:44.283 --> 00:01:47.548
+An independent observer recorded an eruption
+that minute.
+
+00:01:53.180 --> 00:01:57.273
+For that Yosemite search, Incarta shortlisted
+cameras by place and scene.
+
+00:01:57.273 --> 00:01:58.761
+Three supplied recent frames.
+
+00:01:58.761 --> 00:02:01.738
+These are the two calls that selected them.
+
+00:02:02.180 --> 00:02:04.710
+Here each camera becomes a labeled image.
+
+00:02:04.710 --> 00:02:08.685
+The worker sends the question and those images
+to Muse Ember.
+
+00:02:08.685 --> 00:02:11.576
+The response names a selected view, a runner-
+up,
+
+00:02:11.576 --> 00:02:14.105
+and the visible evidence for the choice.
+
+00:02:17.180 --> 00:02:19.663
+If nothing matches, the app says so.
+
+00:02:19.663 --> 00:02:22.147
+Otherwise it maps the selected label back
+
+00:02:22.147 --> 00:02:24.630
+to the original frame and its timestamp.
+
+00:02:24.630 --> 00:02:26.759
+Here’s the fog Ember picked out.
+
+00:02:29.180 --> 00:02:31.772
+We hid the camera labels and wrote
+
+00:02:31.772 --> 00:02:33.994
+the answer key before running Ember.
+
+00:02:33.994 --> 00:02:36.586
+Across sixteen decisions on eight park
+cameras,
+
+00:02:36.586 --> 00:02:39.179
+Ember agreed with the key fifteen times.
+
+00:02:39.179 --> 00:02:43.623
+Estimated model cost for all sixteen decisions
+was just over one cent.
+
+00:02:48.180 --> 00:02:51.455
+Try it with a place and something you want to
+see.
+
+00:02:51.455 --> 00:02:54.729
+Incarta gives you the frame, the time, and the
+original camera.
+
